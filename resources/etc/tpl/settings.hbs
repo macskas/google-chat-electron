@@ -1,0 +1,108 @@
+    {{#each categories as | category |}}
+    <fieldset class="no-bootstrap">
+        <legend class="no-bootstrap">{{ category }}</legend>
+            <form class="form-settings">
+                {{#each (lookup ../keys category)}}
+                    {{#unless this.internal}}
+                        {{#switch @key}}
+                            {{#case "unreadcount.app_badge_method"}}
+                                <div class="form-group row">
+                                    <label class="col-sm-7 col-form-label col-form-label-sm">{{ this.description }}</label>
+                                    <div class="col-sm-5">
+                                        <select class="form-control form-control-sm" data-type="{{ this.type }}" name="{{ @key }}">
+                                            <option value="inherit" {{#ifEquals this.value "inherit"}}SELECTED{{/ifEquals}}>inherit</option>
+                                            <option value="notification" {{#ifEquals this.value "notification"}}SELECTED{{/ifEquals}}>notification</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <table class="table table-condensed small text-muted form-text table-sm table-borderless">
+                                            <colgroup>
+                                                <col width="1%">
+                                                <col>
+                                            </colgroup>
+                                            <tr>
+                                                <td><b>inherit:</b></td>
+                                                <td>use unread count parsed from google chat</td>
+                                            </tr>
+                                            <tr>
+                                                <td><b>notification:</b></td>
+                                                <td>calculate notification count based on new notifications and focus changes</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            {{/case}}
+                            {{#case "unreadcount.tray_badge_method"}}
+                                <div class="form-group row">
+                                    <label class="col-sm-7 col-form-label col-form-label-sm">{{ this.description }}</label>
+                                    <div class="col-sm-5">
+                                        <select class="form-control form-control-sm" data-type="{{ this.type }}" name="{{ @key }}">
+                                            <option value="inherit" {{#ifEquals this.value "inherit"}}SELECTED{{/ifEquals}}>inherit</option>
+                                            <option value="notification" {{#ifEquals this.value "notification"}}SELECTED{{/ifEquals}}>notification</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <table class="table table-condensed small text-muted form-text table-sm table-borderless">
+                                            <colgroup>
+                                                <col width="1%">
+                                                <col>
+                                            </colgroup>
+                                            <tr>
+                                                <td><b>inherit:</b></td>
+                                                <td>use tray unread badge parsed from chat favicon</td>
+                                            </tr>
+                                            <tr>
+                                                <td><b>notification:</b></td>
+                                                <td>tray icon set by notification events and window focus</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            {{/case}}
+                            {{#default ""}}
+                                <div class="form-group row">
+                                    <label class="col-sm-7 col-form-label col-form-label-sm">{{ this.description }}</label>
+                                    <div class="col-sm-5">
+                                        {{#switch this.type}}
+                                            {{#case 'boolean'}}
+                                                <select class="form-control form-control-sm" data-type="{{ this.type }}" name="{{ @key }}">
+                                                    <option value="1" {{#booleanMatch 1}}SELECTED{{/booleanMatch}}>yes</option>
+                                                    <option value="0" {{#booleanMatch 0}}SELECTED{{/booleanMatch}}>no</option>
+                                                </select>
+                                            {{/case}}
+                                            {{#case 'key'}}
+                                                <input type="text" class="form-control form-control-sm" placeholder="default: {{ this.default }}" name="{{ @key }}" data-type="{{ this.type }}" value="{{ this.default }}" />
+                                                <div class="feedback"></div>
+                                            {{/case}}
+                                            {{#case 'number'}}
+                                                <input type="number" min="{{ this.min }}" max="{{ this.max }}" class="form-control form-control-sm" placeholder="default: {{ this.default }}" name="{{ @key }}" data-type="{{ this.type }}" value="{{ this.value }}" />
+                                                <div class="feedback"></div>
+                                            {{/case}}
+                                            {{#case 'string'}}
+                                                <input class="form-control form-control-sm" placeholder="default: {{ this.default }}" name="{{ @key }}" data-type="{{ this.type }}" value="{{ this.value }}" />
+                                                <div class="feedback"></div>
+                                            {{/case}}
+                                        {{/switch}}
+                                    </div>
+                                </div>
+                            {{/default}}
+                        {{/switch}}
+                    {{/unless}}
+                {{/each}}
+        </form>
+    </fieldset>
+    {{/each}}
+    <fieldset class="no-bootstrap">
+        <legend class="no-bootstrap">action</legend>
+        <form class="">
+            <div class="form-group row">
+                <div class="col-sm-2">
+                    <button class="btn btn-success btn-block btn-custom-save">save</button>
+                </div>
+            </div>
+        </form>
+    </fieldset>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Google Chat loader</title>
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self'">
+    <meta name="google" value="notranslate">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div class="app-wrapper">
+    <div class="app">
+        <main class="main" id="offline-page">
+            <img class="logo" src="../../resources/icons/normal/scalable.svg" alt="Google Chat" width="200">
+            <h1>Google Chat</h1>
+            <input type="hidden" name="state" value="init" id="load-state" />
+            <section id="section-loader">
+                <h3 class="text-muted">
+                    <span class="message">Offline page</span><span class="countdown"></span><br/>
+                    <small id="error-container"></small>
+                </h3>
+                <button id="retry-btn" class="btn">Retry</button>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="../../resources/offline/index.js" async></script>
+</body>
+</html>
