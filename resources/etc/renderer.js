@@ -16,7 +16,9 @@ const myView = new (function () {
     let renderedMenu= false;
     let render_is_running = false;
     let renderMenuQueue = [];
+    let logsInterval = false;
     let about = {
+        extra: {},
         currentVersion: '-',
         update_available: false,
         downloaded: false,
@@ -27,6 +29,7 @@ const myView = new (function () {
         releaseSizeMB: "0 MB",
         state: "-"
     };
+    let disabled_categories = {};
     let renderTimer = null;
 
     this.updateSettings = function (input_settings) {
@@ -55,6 +58,11 @@ const myView = new (function () {
         $(".nav-item").removeClass("active");
         $(`.nav-link[data-item="${menuItem}"]`).parent().addClass("active");
 
+        if (logsInterval) {
+            clearInterval(logsInterval);
+            logsInterval = false;
+        }
+
         if (renderedMenu) {
             $("#main-wrapper").html("");
         }
@@ -63,6 +71,9 @@ const myView = new (function () {
             case 'settings':
                 render_is_running = true;
                 ipcRenderer.send("settings.request");
+                break;
+            case 'logs':
+                ipcRenderer.send("logs.request");
                 break;
             case 'about':
                 render_is_running = true;
@@ -112,6 +123,17 @@ const myView = new (function () {
             });
             render_is_running = false;
         },
+        logs: function (input_logs) {
+            const myTemplate = Handlebars.templates["logs.hbs"];
+            $("#main-wrapper").html(myTemplate({ logs: input_logs }));
+            if (logsInterval) {
+                clearInterval(logsInterval);
+                logsInterval = false;
+            }
+            logsInterval = window.setInterval(function () {
+                ipcRenderer.send("logs.request");
+            }, 3000);
+        },
         settings: function () {
             const myTemplate = Handlebars.templates["settings.hbs"];
             let categories = [];
@@ -120,6 +142,9 @@ const myView = new (function () {
                 if (settings[k].internal)
                     continue;
                 const lCategory = settings[k].category;
+                if (disabled_categories.hasOwnProperty(lCategory))
+                    continue;
+
                 if (categories.indexOf(lCategory) === -1) {
                     categories.push(lCategory);
                     keys_by_category[lCategory] = {};
@@ -271,6 +296,12 @@ const myView = new (function () {
             self.renderQueue();
         });
 
+        ipcRenderer.on("about.extra", function (event, info) {
+            for (let i in info) {
+                about.extra[i.replace(/\./, '_')] = info[i];
+            }
+        });
+
         ipcRenderer.on("about.update", function (event, subEventName, arg1) {
             switch (subEventName) {
                 case 'error':
@@ -345,6 +376,17 @@ const myView = new (function () {
 
         ipcRenderer.on("about.version", function (event, cver) {
             about.currentVersion = cver;
+        });
+
+        ipcRenderer.on("category.disable", function (event, disabledCategory) {
+            if (typeof(disabledCategory) === "string") {
+                disabled_categories[disabledCategory] = 1;
+            }
+        });
+
+        ipcRenderer.on("logs.response", function (event, myLogs) {
+            console.log("ipcRenderer::logs.response");
+            self.renderModels.logs(myLogs);
         });
 
         $(".nav-link").click(function (e) {

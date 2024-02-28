@@ -14,6 +14,7 @@ const myUnreadMessages = new (function () {
 
     let unreadCount_inherit = 0;
     let unreadCount_notification = 0;
+    let unreadCount_previous = 0;
     let hasUnread_favicon = false;
 
     const updateUnreadCount = function () {
@@ -23,11 +24,25 @@ const myUnreadMessages = new (function () {
         } else {
             unreadCount = unreadCount_notification;
         }
-        app.setBadgeCount(unreadCount);
-        if (unreadCount > 0 && chatWindow && !chatWindow.isVisible()) {
-            chatWindow.showInactive();
-            chatWindow.minimize();
+        if (process.platform === "darwin") {
+            console.debug(`updateUnreadCount() - uc: ${unreadCount}, (inherit: ${unreadCount_inherit}, notification: ${unreadCount_notification})`);
         }
+        const rc_rbc = app.setBadgeCount(unreadCount);
+        if (!rc_rbc) {
+            console.warn(`app.setBadgeCount(${unreadCount}) failed.`);
+        }
+        if (unreadCount > 0 && chatWindow && !chatWindow.isVisible()) {
+            if (process.platform !== "darwin") {
+                chatWindow.showInactive();
+                chatWindow.minimize();
+            }
+        }
+        if (unreadCount !== unreadCount_previous && unreadCount > 0) {
+            if (process.platform === "darwin") {
+                app.dock.bounce("informational");
+            }
+        }
+        unreadCount_previous = unreadCount;
     }
 
     const updateTrayBadgeStatus = function () {

@@ -1,10 +1,10 @@
 const { Notification, ipcMain, app} = require('electron');
 const UserSettings = require("../settings/usersettings");
 const globalEvents = require('../globalEvents');
+const myLogger = require('../logger');
 
 const myNotification = new (function () {
     let limit_bucket = [];
-    let chatWindow = null;
     let notification_limit_reached = false;
     let interval = null;
 
@@ -18,10 +18,14 @@ const myNotification = new (function () {
         notification_limit_reached = lStatus;
         if (lStatus) {
             console.log('Notification limit reached.');
+            myLogger.add("info", "Notification limited reached.");
             globalEvents.emit('notification.throttle', true);
+            UserSettings.set("notification.throttled", 1);
         } else {
             console.log('Notification limit is back to normal.');
+            myLogger.add("info", "Notification limit is back to normal.");
             globalEvents.emit('notification.throttle', false);
+            UserSettings.set("notification.throttled", 0);
         }
     }
 
@@ -79,14 +83,6 @@ const myNotification = new (function () {
 
 
     const _init = function () {
-        globalEvents.on('window.create.chat', function (arg) {
-            chatWindow = arg;
-        });
-
-        globalEvents.on('window.destroy.chat', function () {
-            chatWindow = null;
-        });
-
         globalEvents.on('usersettings.modified.notification.limit_count', function () {
             setLimitsFromConfig();
         });
@@ -95,23 +91,21 @@ const myNotification = new (function () {
             setLimitsFromConfig();
         });
 
-        ipcMain.on('notification.click', function (event, arg) {
-            console.debug('notification.click');
-            if (chatWindow) {
-                if (!chatWindow.isVisible() || !chatWindow.isFocused()) {
-                    chatWindow.show();
-                }
-            }
-        });
-
         ipcMain.on('notification.new', function (event, arg) {
             console.debug("notification.new");
             let noptions = {};
             noptions.title = arg.title;
             noptions.body = arg.options.body;
+            noptions.tag = arg.options.tag;
+            noptions.icon = arg.options.icon;
             if (arg.options.hasOwnProperty('silent')) {
                 noptions.silent = arg.options.silent;
+            } else {
+                noptions.silent = false;
             }
+            console.debug(arg, noptions);
+            globalEvents.emit('notification.new', noptions);
+            myLogger.add("info", `new notification from ${arg.title}`);
         });
         ipcMain.on('notification.shown', function (event, arg) {
             console.debug("notification.shown");

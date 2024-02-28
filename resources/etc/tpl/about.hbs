@@ -1,5 +1,18 @@
 <div id="about-version-wrapper" class="p-3">
-    <p>Current version: <span class="text-muted">{{ about.currentVersion }}</span></p>
+    <p>Current version:</p>
+    <table class="table table-sm table-bordered table-hover table-condensed small">
+        <tbody>
+        <tr><th>app.version</th><td>{{ about.extra.app_version }}</td></tr>
+        <tr><th>app.locale</th><td>{{ about.extra.app_locale }}</td></tr>
+        <tr><th>electron</th><td>{{ about.extra.electron }}</td></tr>
+        <tr><th>chrome</th><td>{{ about.extra.chrome }}</td></tr>
+        <tr><th>os.type</th><td>{{ about.extra.os_type }}</td></tr>
+        <tr><th>os.release</th><td>{{ about.extra.os_release }}</td></tr>
+        <tr><th>os.arch</th><td>{{ about.extra.os_arch }}</td></tr>
+        <tr><th>os.version</th><td>{{ about.extra.os_version }}</td></tr>
+        </tbody>
+    </table>
+
     <p>Available version:
         {{#if about.lastChecked}}
     <table class="table table-sm table-bordered table-hover table-striped">

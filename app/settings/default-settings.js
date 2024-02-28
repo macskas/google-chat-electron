@@ -2,27 +2,49 @@ const path = require('path');
 const fs = require('fs');
 
 let default_settings = {
-    "unreadcount.app_badge_method": { default: "inherit", description: "App badge counter method", type: "string" },
-    "unreadcount.tray_badge_method": { default: "inherit", description: "Tray badge icon method", type: "string" },
-    "notification.enabled": { default: 1, description: "Notification state", type: "boolean" },
-    "notification.limit_count": { default: 1, description: "limit count", type: "number", min: 0, max: 3600  },
-    "notification.limit_interval": { default: 10, description: "limit check interval", type: "number", min: 0, max: 1000 },
+    "unreadcount.app_badge_method": { default: "inherit", description: "App badge counter method", type: "string", persistent: true },
+    "unreadcount.tray_badge_method": { default: "inherit", description: "Tray badge icon method", type: "string", persistent: true },
 
-    "log.memory_buffer_size": { default: 500, description: "Maximum in-memory log entry", type: "number", min: 0, max: 10000, internal: true },
+    "notification.enabled": { default: 1, description: "Notification state", type: "boolean", internal: true, persistent: false },
+    "notification.throttled": { default: 0, description: "Notification throttled", type: "boolean", internal: true, persistent: false },
 
-    "loadurl.chat.timeout": { default: 60, description: "chat url load timeout", type: "number", min: 3, max: 1800 },
+    "notification.limit_count": { default: 1, description: "limit count", type: "number", min: 0, max: 3600, persistent: true  },
+    "notification.limit_interval": { default: 10, description: "limit check interval", type: "number", min: 0, max: 1000, persistent: true },
 
-    "etcWindow.width": { default: 800, description: "etcWindow.width", type: "number", min: 0, max: 3000, internal: true },
-    "etcWindow.height": { default: 600, description: "etcWindow.height", type: "number", min: 0, max: 3000, internal: true },
+    "log.memory_buffer_size": { default: 500, description: "Maximum in-memory log entry", type: "number", min: 0, max: 10000, internal: true, persistent: true },
 
-    "chatWindow.width": { default: 800, description: "chatWindow.width", type: "number", min: 0, max: 3000, internal: true },
-    "chatWindow.height": { default: 600, description: "chatWindow.height", type: "number", min: 0, max: 3000, internal: true },
+    "loadurl.chat.timeout": { default: 60, description: "chat url load timeout", type: "number", min: 3, max: 1800, persistent: true },
 
-    "offlineWindow.width": { default: 800, description: "offlineWindow.width", type: "number", min: 0, max: 3000, internal: true },
-    "offlineWindow.height": { default: 600, description: "offlineWindow.height", type: "number", min: 0, max: 3000, internal: true },
+    "etcWindow.width": { default: 800, description: "etcWindow.width", type: "number", min: 0, max: 3000, internal: true, persistent: true },
+    "etcWindow.height": { default: 600, description: "etcWindow.height", type: "number", min: 0, max: 3000, internal: true, persistent: true },
 
-    "app.first_run": { default: 1, description: "app.first_run", type: "boolean", internal: true },
-    "app.version": { default: "1.0.0", description: "app.version", type: "string", internal: true }
+    "chatWindow.width": { default: 800, description: "chatWindow.width", type: "number", min: 0, max: 3000, internal: true, persistent: true },
+    "chatWindow.height": { default: 600, description: "chatWindow.height", type: "number", min: 0, max: 3000, internal: true, persistent: true },
+
+    "offlineWindow.width": { default: 800, description: "offlineWindow.width", type: "number", min: 0, max: 3000, internal: true, persistent: true },
+    "offlineWindow.height": { default: 600, description: "offlineWindow.height", type: "number", min: 0, max: 3000, internal: true, persistent: true },
+
+    "feature.status": { default: 0, description: "status parse", type: "boolean", internal: true, persistent: false },
+    "feature.audioframe": { default: 0, description: "audioframe", type: "boolean", internal: true, persistent: false },
+    "feature.rosterframe": { default: 0, description: "rosterframe", type: "boolean", internal: true, persistent: false },
+
+    "chatwindow.status": { default: "", description: "currentStatus", type: "string", internal: true, persistent: false },
+    "chatwindow.email": { default: "", description: "current email address", type: "string", internal: true, persistent: false },
+    "chatwindow.userpath": { default: "", description: "current user path from url", type: "string", internal: true, persistent: false },
+    "chatwindow.name": { default: "", description: "current name", type: "string", internal: true, persistent: false },
+    "chatwindow.favicon": { default: "", description: "current favicon", type: "string", internal: true, persistent: false, mylogger: true },
+    "chatwindow.title": { default: "", description: "current title", type: "string", internal: true, persistent: false, mylogger: false  },
+    "chatwindow.proxy": { default: "", description: "Google Chat http/https proxy", type: "string", internal: false, persistent: true },
+
+    "app.first_run": { default: 1, description: "app.first_run", type: "boolean", internal: true, persistent: true },
+    "app.url": { default: "https://mail.google.com/chat/u/0/", description: "chat url", type: "string", internal: false, persistent: true },
+    //"app.url": { default: "https://example.com", description: "chat url", type: "string", internal: true, persistent: true },
+    //"app.url": { default: "https://1.2.2.1", description: "chat url", type: "string", internal: true },
+    "app.version": { default: "1.0.0", description: "app.version", type: "string", internal: true, persistent: true },
+
+    "event.script_enabled": { default: 0, description: "use event script", type: "boolean", internal: false, persistent: true },
+    "event.script_path": { default: "", description: "event script path", type: "string", internal: false, persistent: true },
+    "event.script_timeout": { default: 10, description: "event script timeout", type: "number", internal: false, persistent: true, min: 1, max: 3600 }
 };
 
 const numberValidator = function (lVal) {

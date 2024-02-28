@@ -53,10 +53,17 @@ const UserSettings = new (function () {
         if (key === "log.memory_buffer_size") {
             myLogger.setMaxLength(UserSettings.get("log.memory_buffer_size"));
         }
-        if (opts[key].internal) {
-            myLogger.add("debug", `settings.modified: key="${key}", old value="${oldValue}" new value="${newValue}"`);
-        } else {
-            myLogger.add("info", `settings.modified: key="${key}", old value="${oldValue}" new value="${newValue}"`);
+
+        if (opts[key].hasOwnProperty("mylogger") && opts[key].mylogger === false) {
+            return false;
+        }
+
+        if (oldValue !== newValue && configLoaded) {
+            if (opts[key].internal) {
+                myLogger.add("debug", `settings.modified: key="${key}", old value="${oldValue}" new value="${newValue}"`);
+            } else {
+                myLogger.add("info", `settings.modified: key="${key}", old value="${oldValue}" new value="${newValue}"`);
+            }
         }
     }
 
@@ -120,8 +127,10 @@ const UserSettings = new (function () {
         }
         const oldValue = opts[key].value;
         opts[key].value = val;
-        configModified(key, oldValue, val)
-        this.save_lazy();
+        configModified(key, oldValue, val);
+        if (opts[key].persistent) {
+            this.save_lazy();
+        }
         return ret;
     }
 
@@ -141,7 +150,7 @@ const UserSettings = new (function () {
             try {
                 let newopts = {};
                 for (let k in opts) {
-                    if (opts[k].hasOwnProperty("value")) {
+                    if (opts[k].hasOwnProperty("value") && opts[k].persistent) {
                         newopts[k] = opts[k].value;
                     }
                 }
@@ -161,6 +170,8 @@ const UserSettings = new (function () {
             "type": [ "string" ],
             "validator": [ "function" ],
             "internal": [ "boolean" ],
+            "persistent": [ "boolean" ],
+            "mylogger": [ "boolean" ],
             "min": [ "number" ],
             "max": [ "number" ]
         };
@@ -184,9 +195,11 @@ const UserSettings = new (function () {
             type: "string",
             validator: false,
             internal: false,
+            persistent: true,
             min: false,
             max: false,
-            readonly: false
+            readonly: false,
+            mylogger: true
         };
 
         if (!opts.hasOwnProperty(k)) {
@@ -212,6 +225,9 @@ const UserSettings = new (function () {
         myLogger.setMaxLength(UserSettings.get("log.memory_buffer_size", 1000));
     }
 
+    globalEvents.on("usersettings.saved", function() {
+        console.debug("usersettings.saved");
+    });
 })();
 
 UserSettings.importConfig(default_settings);

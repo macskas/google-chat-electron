@@ -1,6 +1,41 @@
     {{#each categories as | category |}}
     <fieldset class="no-bootstrap">
         <legend class="no-bootstrap">{{ category }}</legend>
+        {{#ifEquals category "event"}}
+        <p><small class="form-text text-muted">you can run external command on events</small></p>
+        <p>
+            <small class="form-text text-muted">
+                The communication is done by environments variables.<br/>
+                Following environment variables might be set (examples):<br/>
+
+                <code>GC_EVENT_NAME="notification.new"</code><br/>
+                <code>GC_APP_URL="https://mail.google.com/chat/u/0/"</code><br/>
+                <code>GC_APP_VERSION="1.0.0"</code><br/>
+
+                <code>GC_CW_FAVICON="https://ssl.gstatic.com/ui/v1/icons/mail/images/favicon_chat_new_notif_r4.ico"</code><br/>
+                <code>GC_CW_TITLE="Firstname Lastname messaged you - Chat"</code><br/>
+
+                <code>GC_NOTIFICATION_ENABLED="1"</code><br/>
+                <code>GC_NOTIFICATION_THROTTLED="0"</code><br/>
+                <code>GC_PROCESS_PARENT_PID="271964"</code><br/>
+                <code>GC_PROCESS_PID="271971"</code><br/>
+                <code>GC_PROCESS_TIMEOUT_MS="1000"</code><br/>
+                <code>GC_REQUEST_TIME="1707987513"</code><br/>
+                <code>GC_IDLE_TIME="6"</code><br/>
+
+                <code>GC_SELF_EMAIL="my@email"</code><br/>
+                <code>GC_SELF_NAME="my username"</code><br/>
+                <code>GC_SELF_STATUS="Status: Active"</code><br/>
+                <code>GC_SELF_USERPATH="/chat/u/0"</code><br/>
+
+                <br/>
+                <code>GC_EV_BODY="test message"</code><br/>
+                <code>GC_EV_ICON="https://lh3.googleusercontent.com/a/...=s192-k-no"</code><br/>
+                <code>GC_EV_TAG="ASD7yGm/13123123123"</code><br/>
+                <code>GC_EV_TITLE="Firstname Lastname"</code><br/>
+            </small>
+        </p>
+        {{/ifEquals}}
             <form class="form-settings">
                 {{#each (lookup ../keys category)}}
                     {{#unless this.internal}}
