@@ -1,13 +1,13 @@
 {
   "name": "google-chat-electron",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Google Chat electron",
   "private": true,
   "main": "./app/index.js",
   "scripts": {
     "compile-templates": "cd resources/etc/tpl && handlebars about.hbs settings.hbs logs.hbs -c handlebars/runtime -f compiled.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "electron .",
+    "start": "electron . --no-sandbox",
     "pack": "electron-builder --dir",
     "build": "electron-builder --publish never",
     "deploy": "electron-builder --publish always"
@@ -36,12 +36,14 @@
       "!**/*.yml"
     ],
     "linux": {
+      "icon": "resources/icons/normal",
       "category": "Utility",
       "target": [
         "AppImage"
       ]
     },
     "mac": {
+      "icon": "resources/icons/normal/mac.icns",
       "category": "public.app-category.utilities",
       "identity": null,
       "target": [
@@ -49,23 +51,23 @@
       ]
     },
     "win": {
+      "icon": "resources/icons/normal/windows.ico",
       "target": [ "portable", "nsis", "msi" ]
     }
   },
   "homepage": "https://github.com/macskas/google-chat-electron",
   "devDependencies": {
     "electron": "latest",
-    "electron-builder": "^24.6.4",
+    "electron-builder": "^26.8.1",
     "express": "^4.18.2"
   },
-  "packageManager": "pnpm@7.0.0",
   "dependencies": {
     "bootstrap": "^4.6.0",
     "bootstrap4-notify": "^4.0.3",
     "console-stamp": "latest",
     "denque": "latest",
     "fs-extra": "latest",
-    "electron-updater": "^5.3.0",
+    "electron-updater": "^6.8.3",
     "fs": "0.0.1-security",
     "handlebars": "^4.7.8",
     "jquery": "^3.5.1",

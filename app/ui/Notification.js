@@ -113,6 +113,9 @@ const myNotification = new (function () {
         });
 
         setLimitsFromConfig();
+        if (interval) {
+            clearInterval(interval);
+        }
         interval = setInterval(function () {
             checkBucketCron();
         }, 1000);

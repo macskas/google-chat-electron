@@ -235,8 +235,6 @@ window.console.log("preload.js loaded");
             return notifyInstance;
         }
         newNotification.requestPermission = NativeNotification.requestPermission.bind(NativeNotification);
-
-        newNotification.requestPermission = NativeNotification.requestPermission.bind(NativeNotification);
         Object.defineProperty(newNotification, 'permission', {
             get: () => NativeNotification.permission,
         });
@@ -388,8 +386,6 @@ window.console.log("preload.js loaded");
                 console.log('DOMContentLoaded (preload)', document.location.href, is_frame);
             }
             ipcRenderer.send('preload.dom-ready', document.location.href, is_frame);
-            if (!is_frame) {
-            }
         });
     })();
 })();

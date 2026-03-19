@@ -88,7 +88,7 @@
     const offlinePage = document.getElementById('offline-page');
     if (!offlinePage)
       return false;
-    const retry_btn = document.getElementById('retry-btn')?.setAttribute('disabled', 'disabled');
+    document.getElementById('retry-btn')?.setAttribute('disabled', 'disabled');
     const oMessage = document.getElementById('section-loader').getElementsByClassName('message')[0];
     const oCountDown = document.getElementById('section-loader').getElementsByClassName('countdown')[0];
     loadurl.url = url;
@@ -101,6 +101,7 @@
     loadurl.interval = window.setInterval(function () {
       if (loadurl.left <= 0) {
         loadurl_stop();
+        return;
       }
       loadurl.left -= 1;
       oCountDown.innerHTML = ` (${loadurl.left}s)`;

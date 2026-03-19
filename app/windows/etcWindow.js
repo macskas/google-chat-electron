@@ -70,11 +70,8 @@ const _myWindow = new (function() {
                 contextIsolation: false,
                 sandbox: false,
                 defaultEncoding: 'UTF-8',
-                worldSafeExecuteJavaScript: true,
-                enableRemoteModule: true,
                 autoplayPolicy: 'no-user-gesture-required',
                 webgl: false,
-                nativeWindowOpen: true,
                 disableBlinkFeatures: 'Auxclick',
                 spellcheck: false
             }

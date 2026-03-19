@@ -28,6 +28,11 @@ if (!app) {
     return false;
 }
 
+if (process.platform === "linux") {
+  app.commandLine.appendSwitch("no-sandbox");
+}
+
+
 let appTitle = 'google-chat-electron';
 
 if (process.env['CHROME_DESKTOP']) {
@@ -44,6 +49,7 @@ const destroyWindows = function () {
 
 app.setName(appTitle);
 app.disableHardwareAcceleration();
+UserSettings.set("app.version", app.getVersion());
 
 
 app.whenReady().then(() => {

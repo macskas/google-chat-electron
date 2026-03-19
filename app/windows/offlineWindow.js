@@ -65,11 +65,8 @@ const _myWindow = new (function() {
                 contextIsolation: false,
                 sandbox: false,
                 defaultEncoding: 'UTF-8',
-                worldSafeExecuteJavaScript: true,
-                enableRemoteModule: true,
                 autoplayPolicy: 'no-user-gesture-required',
                 webgl: false,
-                nativeWindowOpen: true,
                 disableBlinkFeatures: 'Auxclick',
                 spellcheck: false
             }
@@ -119,7 +116,7 @@ const _myWindow = new (function() {
         });
 
         myWindow.webContents.on('did-start-navigation', function (e, url) {
-            console.debug(`${windowType}Window::did-start-natigation '${url}'`);
+            console.debug(`${windowType}Window::did-start-navigation '${url}'`);
         });
         myWindow.webContents.on('did-fail-load', function (e, errorCode, errorDescription, validatedURL, isMainFrame, frameProcessId, frameRoutingId) {
             console.warn(`${windowType}Window::did-fail-load`, validatedURL, errorCode, errorDescription);

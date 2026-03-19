@@ -1,5 +1,5 @@
 const globalEvents = require("../globalEvents");
-const {nativeImage, app, BrowserWindow, shell, webFrameMain, ipcMain} = require("electron");
+const {nativeImage, app, BrowserWindow, shell, webFrameMain, ipcMain, desktopCapturer, Notification} = require("electron");
 const path = require("path");
 const UserSettings = require("../settings/usersettings");
 const url = require("url");
@@ -86,14 +86,79 @@ const _myWindow = new (function() {
                 contextIsolation: false,
                 sandbox: true,
                 defaultEncoding: 'UTF-8',
-                worldSafeExecuteJavaScript: true,
-                enableRemoteModule: true,
                 autoplayPolicy: 'no-user-gesture-required',
-                webgl: false,
-                nativeWindowOpen: true,
+                webgl: true,
                 disableBlinkFeatures: 'Auxclick',
                 spellcheck: false
             }
+        });
+
+        // Permission handlers for camera, microphone, screen share, notifications
+        const allowedPermissions = ['media', 'mediaKeySystem', 'notifications', 'display-capture'];
+
+        myWindow.webContents.session.setPermissionRequestHandler((webContents, permission, callback, details) => {
+            callback(allowedPermissions.includes(permission));
+        });
+
+        myWindow.webContents.session.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+            return allowedPermissions.includes(permission);
+        });
+
+        // Screen share: use native OS picker (Electron 30+)
+        myWindow.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+            desktopCapturer.getSources({ types: ['screen', 'window'] }).then((sources) => {
+                callback({ video: sources[0], audio: 'loopback' });
+            });
+        }, { useSystemPicker: true });
+
+        myWindow.webContents.session.on('will-download', (event, item, webContents) => {
+            const fileName = item.getFilename();
+            const totalBytes = item.getTotalBytes();
+            console.debug(`chatWindow::will-download ${fileName} (${totalBytes} bytes)`);
+
+            // Taskbar progress: indeterminate while size unknown
+            myWindow.setProgressBar(0.01);
+            showDownloadToast(`Downloading ${fileName}\u2026`);
+
+            item.on('updated', (event, state) => {
+                if (state === 'progressing') {
+                    if (item.getTotalBytes() > 0) {
+                        const fraction = item.getReceivedBytes() / item.getTotalBytes();
+                        const percent = Math.round(fraction * 100);
+                        console.debug(`chatWindow::download-progress ${fileName} ${percent}%`);
+                        myWindow.setProgressBar(fraction);
+                        showDownloadToast(`Downloading ${fileName}\u2026 ${percent}%`);
+                    } else {
+                        // Unknown size — indeterminate progress
+                        myWindow.setProgressBar(0.5, { mode: 'indeterminate' });
+                    }
+                } else if (state === 'interrupted') {
+                    myWindow.setProgressBar(-1);
+                    hideDownloadToast();
+                }
+            });
+
+            item.once('done', (event, state) => {
+                myWindow.setProgressBar(-1);
+                hideDownloadToast();
+                if (state === 'completed') {
+                    const savePath = item.getSavePath();
+                    console.debug(`chatWindow::download-complete ${fileName}`);
+                    myLogger.add("info", `Download complete: ${fileName}`);
+
+                    const notification = new Notification({
+                        title: 'Download complete',
+                        body: fileName,
+                        silent: true
+                    });
+                    notification.on('click', () => {
+                        shell.showItemInFolder(savePath);
+                    });
+                    notification.show();
+                } else {
+                    console.warn(`chatWindow::download-failed ${fileName} (${state})`);
+                }
+            });
         });
 
         myWindow.once('ready-to-show', () => {
@@ -110,22 +175,47 @@ const _myWindow = new (function() {
 
         myWindow.webContents.setWindowOpenHandler(({ url }) => {
             console.debug(`chatWindow::setWindowOpenHandler(${url})`);
+
+            // Google auth — keep in main window
             if (url.match(/^https:\/\/accounts\.google\.com/)) {
                 myWindow.webContents.loadURL(url);
-                return {action: 'deny'};
-            } else if (url.match(/^https:\/\/chat\.google\.com\/u\/[0-9]+/)) {
-                if (url.indexOf("get_attachment_url") !== -1) {
-                    if (url.indexOf("DOWNLOAD_URL") !== -1) {
-                        myWindow.webContents.loadURL(url);
-                        return { action: 'deny' };
-                    }
-                    return { action: 'allow' };
-                }
-                myWindow.webContents.loadURL(url);
                 return { action: 'deny' };
-            } else if (url.indexOf("https://meet.google.com") !== -1) {
+            }
+
+            // Google Meet — allow new window
+            if (url.indexOf("https://meet.google.com") !== -1) {
                 return { action: 'allow' };
             }
+
+            // Google Chat URLs (both mail.google.com/chat and chat.google.com)
+            const isChatUrl = url.match(/^https:\/\/(mail\.google\.com\/chat|chat\.google\.com)\/u\/[0-9]+/);
+            if (isChatUrl) {
+                // Attachment download — let session handle it (will-download fires)
+                if (url.indexOf("get_attachment_url") !== -1) {
+                    console.debug(`chatWindow::download-starting ${url.substring(0, 120)}`);
+                    myWindow.setProgressBar(0.01, { mode: 'indeterminate' });
+                    showDownloadToast('Preparing download\u2026');
+                    myWindow.webContents.downloadURL(url);
+                    return { action: 'deny' };
+                }
+                // Other chat navigation — stay in main window
+                myWindow.webContents.loadURL(url);
+                return { action: 'deny' };
+            }
+
+            // Google image CDN (lh3, lh4, etc.) - inline images clicked for fullscreen
+            if (url.match(/^https:\/\/lh[0-9]+\.googleusercontent\.com\//)) {
+                shell.openExternal(url);
+                return { action: 'deny' };
+            }
+
+            // Google Drive links — open externally
+            if (url.match(/^https:\/\/drive\.google\.com\//)) {
+                shell.openExternal(url);
+                return { action: 'deny' };
+            }
+
+            // Everything else — external browser
             shell.openExternal(url);
             return { action: 'deny' };
         });
@@ -240,7 +330,7 @@ const _myWindow = new (function() {
             console.debug('chatWindow::did-stop-loading');
         });
         myWindow.webContents.on('did-start-navigation', function(e, url) {
-            console.debug(`chatWindow::did-start-natigation '${url}'`);
+            console.debug(`chatWindow::did-start-navigation '${url}'`);
         });
         myWindow.webContents.on('did-fail-load', function (e, errorCode, errorDescription, validatedURL, isMainFrame, frameProcessId, frameRoutingId) {
             console.warn('chatWindow::did-fail-load', validatedURL, errorCode, errorDescription);
@@ -480,6 +570,34 @@ const _myWindow = new (function() {
         } catch (e) {
             console.log(e);
         }
+    }
+
+    function showDownloadToast(text) {
+        if (!myWindow || !myWindow.webContents) return;
+        const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        myWindow.webContents.executeJavaScript(`
+            (function() {
+                let t = document.getElementById('electron-download-toast');
+                if (!t) {
+                    t = document.createElement('div');
+                    t.id = 'electron-download-toast';
+                    t.style.cssText = 'position:fixed;bottom:0;left:0;right:0;height:32px;background:#202124;color:#e8eaed;font:13px/32px Roboto,sans-serif;padding:0 16px;z-index:2147483647;display:flex;align-items:center;border-top:1px solid #3c4043;transition:opacity .2s;';
+                }
+                t.textContent = '${escaped}';
+                t.style.opacity = '1';
+                document.body.appendChild(t);
+            })();
+        `).catch(() => {});
+    }
+
+    function hideDownloadToast() {
+        if (!myWindow || !myWindow.webContents) return;
+        myWindow.webContents.executeJavaScript(`
+            (function() {
+                const t = document.getElementById('electron-download-toast');
+                if (t) { t.style.opacity = '0'; setTimeout(() => t.remove(), 200); }
+            })();
+        `).catch(() => {});
     }
 
     readAudioFrameJS();

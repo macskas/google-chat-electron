@@ -299,7 +299,8 @@ const myTray = new (function () {
         if (newVal === "") {
             self.setStatus(null);
         } else {
-            self.setStatus(newVal);        }
+            self.setStatus(newVal);
+        }
     });
 
     globalEvents.on('usersettings.modified.notification.enabled', function () {

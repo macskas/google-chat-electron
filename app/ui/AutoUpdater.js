@@ -13,13 +13,13 @@ const myUpdater = new (function () {
 
     this.downloadUpdate = function (token) {
         autoUpdater.downloadUpdate(token).catch((err) => {
-
+            console.warn('AutoUpdater::downloadUpdate error:', err?.message || err);
         });
     }
 
     this.checkForUpdates = function () {
         autoUpdater.checkForUpdates().catch((err) => {
-
+            console.warn('AutoUpdater::checkForUpdates error:', err?.message || err);
         });
     }
 
@@ -28,6 +28,11 @@ const myUpdater = new (function () {
     }
 
     const _init = function () {
+
+        if (process.env.APP_ENV === "dev" && process.env.UPDATE_TEST_VERSION) {
+            autoUpdater.currentVersion = process.env.UPDATE_TEST_VERSION;
+            console.log(`AutoUpdater: version overridden to ${process.env.UPDATE_TEST_VERSION} for testing`);
+        }
 
         autoUpdater.on('error', (error) => {
             globalEvents.emit("autoupdater.error", error == null ? "unknown" : error.message);
