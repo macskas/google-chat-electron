@@ -309,7 +309,7 @@ const _myWindow = new (function() {
 
             if (favicons[0].match(/chat_offline/)) {
                 onlineStatus.setOffline();
-            }  else if (favicons[0].match(/favicon_chat/)) {
+            }  else if (favicons[0].match(/favicon_chat/) || favicons[0].match(/chat_[0-9]+_logo_favicon_(no_)?dot_[0-9]+/)) {
                 onlineStatus.setOnline();
             } else {
                 onlineStatus.setOffline();

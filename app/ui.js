@@ -128,24 +128,36 @@ app.whenReady().then(() => {
             });
     });
 
+    const restoreWindow = function (win) {
+        if (!win) {
+            return;
+        }
+        if (win.isMinimized()) {
+            win.restore();
+        }
+        // The chat window is hidden (not destroyed) on close — focus() alone
+        // will not reveal a hidden window on Linux, so show() it explicitly.
+        if (!win.isVisible()) {
+            win.show();
+        }
+        win.focus();
+    };
+
     app.on('second-instance', (event, commandLine, workingDirectory) => {
         console.log("app::event::second-instance");
         const allWindows = BrowserWindow.getAllWindows();
-        for (let i=0; i<allWindows.length; i++) {
-            if (allWindows[i].isMinimized()) {
-                allWindows[i].restore();
-            }
-            allWindows[i].focus();
-            break;
+        if (allWindows.length === 0) {
+            // All windows were destroyed (closed to tray) — recreate the UI.
+            globalEvents.emit('reinit');
+            return;
         }
+        restoreWindow(allWindows[0]);
     });
 
     app.on('activate', function (event, isVisible) {
-        if (isVisible === false) {
-            const allWin = BrowserWindow.getAllWindows();
-            if (allWin.length > 0) {
-                allWin[0].show();
-            }
+        const allWin = BrowserWindow.getAllWindows();
+        if (allWin.length > 0) {
+            restoreWindow(allWin[0]);
         }
     });
 

@@ -323,6 +323,14 @@ window.console.log("preload.js loaded");
         updateUnreadCount_request_frame();
     });
 
+    ipcRenderer.on('unreadcount.health', function (event, health) {
+        if (health.ok) {
+            console.info('[unreadcount] detection healthy again');
+        } else {
+            console.warn(`[unreadcount] detection broken: ${health.problem}`, health);
+        }
+    });
+
     ipcRenderer.send('preload.loaded', document.location.href, is_frame);
 
     (function () {
@@ -359,8 +367,11 @@ window.console.log("preload.js loaded");
                         }
                         break;
                     case 'unreadcount.support.enabled':
+                        ipcRenderer.send('unreadcount.support', true);
                         break;
                     case 'unreadcount.support.disabled':
+                        ipcRenderer.send('unreadcount.support', false);
+                        updateUnreadCount_v2(0);
                         break;
 
                     case 'frame.loaded.audio':

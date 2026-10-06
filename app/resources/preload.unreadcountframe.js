@@ -21,7 +21,7 @@
     }
 
     const recalculateUnreadCount = function () {
-        const sectionList = document.querySelectorAll('DIV[data-section-id]');
+        const sectionList = document.querySelectorAll('DIV[data-section-type]');
         if (!sectionList.length) {
             if (unreadCountSupported) {
                 _sendParentMessage({ 'action': 'unreadcount.support.disabled' });
@@ -32,14 +32,14 @@
         let tmp_unreadCount = 0;
         for (let i=0; i<sectionList.length; i++) {
             const currentSection = sectionList[i];
-            if (currentSection.getAttribute('data-section-id') === "1") {
+            if (currentSection.getAttribute('data-section-type') === "10") {
                 continue;
             }
-            const aria_labels = currentSection.querySelectorAll('DIV[aria-label]');
+            const aria_labels = currentSection.querySelectorAll('DIV[aria-label]:not([aria-label=""])');
             for (let j=0; j<aria_labels.length; j++) {
                 const currentLabel = aria_labels[j];
-                if (currentLabel.innerText.match(/^[0-9]+$/)) {
-                    const luc = parseInt(currentLabel.innerText, 10);
+                if (currentLabel.textContent.trim().match(/^[0-9]+$/)) {
+                    const luc = parseInt(currentLabel.textContent, 10);
                     if (luc >= 0) {
                         tmp_unreadCount += luc;
                         break;

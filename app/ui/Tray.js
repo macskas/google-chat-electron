@@ -202,7 +202,7 @@ const myTray = new (function () {
     }
 
     this.trayClicked = function () {
-        if (process.platform === "win32") {
+        if (process.platform === "win32" || process.platform === "linux") {
             restoreDefaultWindow();
         }
     }
@@ -216,6 +216,11 @@ const myTray = new (function () {
         tray.on('double-click', function () {
             self.trayClicked();
         });
+        if (process.platform === "linux") {
+            tray.on('click', function () {
+                self.trayClicked();
+            });
+        }
         tray.setToolTip("Google Chat Electron");
     }
 
