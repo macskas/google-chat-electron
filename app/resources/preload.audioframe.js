@@ -30,17 +30,29 @@
         }
     }
 
+    const nativeMediaPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+        if (this instanceof HTMLAudioElement && !this.isConnected && !this.srcObject) {
+            if (!window._AudioPlayEnabled) {
+                this.muted = true;
+                this._electronMuted = true;
+            } else if (this._electronMuted) {
+                this.muted = false;
+                this._electronMuted = false;
+            }
+        }
+        return nativeMediaPlay.apply(this, args);
+    };
+
     window.Audio = function(...args) {
         console.debug("Audio object created", ...args);
         let na = new window.NativeAudio(...args);
         na.nativePlay = na.play;
         na.play = function() {
             if (!window._AudioPlayEnabled) {
-                na.muted = true;
                 _sendParentMessage({ 'action': 'audioframe.play', 'status': 'muted' });
                 console.debug("Audio.play", new Date().getTime(), "muted");
             } else {
-                na.muted = false;
                 _sendParentMessage({ 'action': 'audioframe.play', 'status': 'unmuted' });
                 console.debug("Audio.play", new Date().getTime(), "unmuted");
             }
@@ -52,6 +64,8 @@
     const _init = function () {
         window.addEventListener('message', function (e) {
             if (!e.data || typeof(e.data) !== 'string' || e.data.length < 25)
+                return false;
+            if (e.source !== window.parent || e.origin !== mParentOrigin)
                 return false;
 
             let cem = false;

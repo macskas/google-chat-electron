@@ -13,6 +13,7 @@ const UserSettings = require('./settings/usersettings');
 const globalEvents = require('./globalEvents');
 
 const myLogger = require('./logger');
+const { ensureDesktopEntry } = require('./ui/desktopEntry');
 const AutoUpdater = require('./ui/AutoUpdater');
 const myTray = require('./ui/Tray');
 const myNotification = require('./ui/Notification');
@@ -60,6 +61,24 @@ app.whenReady().then(() => {
     }
     let first_run = UserSettings.get("app.first_run", 0);
     UserSettings.setUserDataPath("default", app.getPath("userData"));
+    if (process.platform === "linux" && app.isPackaged && process.env.APPIMAGE && UserSettings.get("desktop.create_entry", 1)) {
+        try {
+            const entry = ensureDesktopEntry({
+                appImage: process.env.APPIMAGE,
+                iconFile: path.join(app.getAppPath(), "resources/icons/normal/512.png"),
+            });
+            if (entry.status === "created" || entry.status === "updated") {
+                myLogger.add("info", `desktop entry ${entry.status}: ${entry.file}`);
+            } else if (entry.status === "foreign") {
+                myLogger.add("info", `desktop entry left alone, it was not written by this app: ${entry.file}`);
+            }
+            if (entry.iconError) {
+                myLogger.add("warn", `cannot install the desktop entry icon (${entry.iconError})`);
+            }
+        } catch (e) {
+            myLogger.add("warn", `cannot write the desktop entry (${e.message})`);
+        }
+    }
     /*
     const menu = new Menu();
     menu.append(new MenuItem({
@@ -81,7 +100,7 @@ app.whenReady().then(() => {
     }
 
     if (process.platform === "win32") {
-        app.setAppUserModelId(appTitle);
+        app.setAppUserModelId(require('../package.json').build.appId);
     }
 
     globalEvents.on('reinit', function () {

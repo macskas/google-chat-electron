@@ -28,6 +28,25 @@ const _myWindow = new (function() {
     let originUrlBase = false;
 
     let audioframe_js = "";
+    const downloadSessions = new WeakSet();
+    let fixedProxyApplied = false;
+
+    const applyProxySetting = function (ses) {
+        const proxyRules = UserSettings.get("chatwindow.proxy");
+        if (proxyRules.length > 0) {
+            fixedProxyApplied = true;
+            return ses.setProxy({ "mode": "fixed_servers", "proxyRules": proxyRules }).then(() => {
+                myLogger.add("info", `Proxy settings applied. proxyRules='${proxyRules}'`);
+            });
+        }
+        if (!fixedProxyApplied) {
+            return Promise.resolve();
+        }
+        fixedProxyApplied = false;
+        return ses.setProxy({ "mode": "system" }).then(() => {
+            myLogger.add("info", "Proxy settings reset to the system configuration.");
+        });
+    };
     let unreadcountframe_js = "";
 
     this.remote_send = function (...args) {
@@ -111,13 +130,16 @@ const _myWindow = new (function() {
             });
         }, { useSystemPicker: true });
 
-        myWindow.webContents.session.on('will-download', (event, item, webContents) => {
+        const downloadSession = myWindow.webContents.session;
+        if (!downloadSessions.has(downloadSession)) {
+        downloadSessions.add(downloadSession);
+        downloadSession.on('will-download', (event, item, webContents) => {
             const fileName = item.getFilename();
             const totalBytes = item.getTotalBytes();
             console.debug(`chatWindow::will-download ${fileName} (${totalBytes} bytes)`);
 
             // Taskbar progress: indeterminate while size unknown
-            myWindow.setProgressBar(0.01);
+            myWindow?.setProgressBar(0.01);
             showDownloadToast(`Downloading ${fileName}\u2026`);
 
             item.on('updated', (event, state) => {
@@ -126,20 +148,20 @@ const _myWindow = new (function() {
                         const fraction = item.getReceivedBytes() / item.getTotalBytes();
                         const percent = Math.round(fraction * 100);
                         console.debug(`chatWindow::download-progress ${fileName} ${percent}%`);
-                        myWindow.setProgressBar(fraction);
+                        myWindow?.setProgressBar(fraction);
                         showDownloadToast(`Downloading ${fileName}\u2026 ${percent}%`);
                     } else {
                         // Unknown size — indeterminate progress
-                        myWindow.setProgressBar(0.5, { mode: 'indeterminate' });
+                        myWindow?.setProgressBar(0.5, { mode: 'indeterminate' });
                     }
                 } else if (state === 'interrupted') {
-                    myWindow.setProgressBar(-1);
+                    myWindow?.setProgressBar(-1);
                     hideDownloadToast();
                 }
             });
 
             item.once('done', (event, state) => {
-                myWindow.setProgressBar(-1);
+                myWindow?.setProgressBar(-1);
                 hideDownloadToast();
                 if (state === 'completed') {
                     const savePath = item.getSavePath();
@@ -154,12 +176,16 @@ const _myWindow = new (function() {
                     notification.on('click', () => {
                         shell.showItemInFolder(savePath);
                     });
+                    notification.on('failed', (event, error) => {
+                        globalEvents.emit('notification.failed', error);
+                    });
                     notification.show();
                 } else {
                     console.warn(`chatWindow::download-failed ${fileName} (${state})`);
                 }
             });
         });
+        }
 
         myWindow.once('ready-to-show', () => {
             console.debug("chatWindow::ready-to-show");
@@ -307,7 +333,7 @@ const _myWindow = new (function() {
             if (!favicons || !favicons.length)
                 return false;
 
-            if (favicons[0].match(/chat_offline/)) {
+            if (favicons[0].match(/chat_offline/) || favicons[0].match(/chat_[0-9]+_logo_favicon_gray_[0-9]+/)) {
                 onlineStatus.setOffline();
             }  else if (favicons[0].match(/favicon_chat/) || favicons[0].match(/chat_[0-9]+_logo_favicon_(no_)?dot_[0-9]+/)) {
                 onlineStatus.setOnline();
@@ -377,16 +403,14 @@ const _myWindow = new (function() {
         }
 
         globalEvents.emit(`window.create.${windowType}`, myWindow);
-        const proxyRules = UserSettings.get("chatwindow.proxy");
-        if (proxyRules.length > 0) {
-            myWindow.webContents.session.setProxy({
-                "mode": "fixed_servers",
-                "proxyRules": proxyRules
-            }).then(() => {
-                myLogger.add("info", `Proxy settings applied. proxyRules='${proxyRules}'`);
-            });
-        }
-        myWindow.loadURL(appUrl);
+        const windowToLoad = myWindow;
+        applyProxySetting(windowToLoad.webContents.session).catch((e) => {
+            myLogger.add("warn", `Proxy settings failed: ${e.message}`);
+        }).finally(() => {
+            if (myWindow === windowToLoad && !windowToLoad.isDestroyed()) {
+                windowToLoad.loadURL(appUrl);
+            }
+        });
     }
 
     globalEvents.on('notification.disable', function () {
@@ -397,8 +421,13 @@ const _myWindow = new (function() {
         self.remote_send("notification.enable");
     });
 
-    ipcMain.on('preload.loaded', function (event, url) {
+    ipcMain.on('preload.loaded', function (event, url, isFrame) {
         console.log(`preload.loaded ${url}`);
+        if (!myWindow || event.sender !== myWindow.webContents || isFrame) {
+            return;
+        }
+        event.sender.send(UserSettings.get("notification.enabled", 1) === 1 ? "notification.enable" : "notification.disable");
+        event.sender.send("notification.throttle", UserSettings.get("notification.throttled", 0) === 1);
         originUrl = url;
         const m = originUrl.match(/^(https?:\/\/[^\/]+)\//);
         if (m) {
@@ -432,6 +461,24 @@ const _myWindow = new (function() {
 
     ipcMain.on('preload.dom-ready', function (event, url, is_frame, parentLocation) {
         console.debug(`chatWindow::preload.dom-ready`, url, is_frame, parentLocation);
+        if (is_frame || !myWindow || event.sender !== myWindow.webContents || !event.senderFrame || event.senderFrame !== myWindow.webContents.mainFrame) {
+            return;
+        }
+        let pageUrl;
+        try {
+            pageUrl = new URL(event.senderFrame.url);
+        } catch (e) {
+            return;
+        }
+        if (pageUrl.origin !== "https://chat.google.com") {
+            return;
+        }
+        console.log("chatWindow::TopLevelChat::found");
+        for (const code of [unreadcountframe_js, audioframe_js]) {
+            event.senderFrame.executeJavaScript(code.replace('{PARENT_ORIGIN}', pageUrl.origin)).catch(function (e) {
+                console.warn(`chatWindow::TopLevelChat inject failed: ${e.message}`);
+            });
+        }
     });
 
     ipcMain.on('notification.click', function (event, arg) {
@@ -523,27 +570,15 @@ const _myWindow = new (function() {
         if (!myWindow || !myWindow.webContents || !myWindow.webContents.session) {
             return false;
         }
-        const proxyRules = UserSettings.get("chatwindow.proxy");
-        if (proxyRules.length > 0) {
-            myWindow.webContents.session.setProxy({
-                "mode": "fixed_servers",
-                "proxyRules": proxyRules
-            }).then(() => {
-                myLogger.add("info",`Proxy settings changed. proxyRules='${proxyRules}'`);
-            });
-        } else {
-            myWindow.webContents.session.setProxy({
-                "mode": "auto_detect"
-            }).then(() => {
-                myLogger.add("info",`Proxy settings changed. proxyRules='${proxyRules}'`);
-            });
-        }
-        myWindow.webContents.session.closeAllConnections().then(function () {
+        const ses = myWindow.webContents.session;
+        applyProxySetting(ses).then(() => ses.closeAllConnections()).then(() => {
             myLogger.add("info", "Close all connections for proxy settings change.");
-            myWindow.webContents.session.forceReloadProxyConfig().then(function () {
-                myLogger.add("info", "Proxy config reloaded.");
-            })
-        })
+            return ses.forceReloadProxyConfig();
+        }).then(() => {
+            myLogger.add("info", "Proxy config reloaded.");
+        }).catch((e) => {
+            myLogger.add("warn", `Proxy settings change failed: ${e.message}`);
+        });
     });
 
     app.on("before-quit", function () {

@@ -1,0 +1,75 @@
+name: Smoke test
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22.x
+        cache: npm
+    - name: Install Xvfb, D-Bus and a notification server
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y xvfb dbus dbus-x11 dunst desktop-file-utils libfuse2t64
+    - run: npm ci
+    - run: npx install-electron --no
+    - run: npm run compile-templates
+    - run: npm test
+    - name: Smoke test, source checkout
+      run: xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- node tools/smoke/smoke.js smoke-out/source
+    - name: Build the AppImage
+      if: always()
+      run: npx electron-builder --linux AppImage --publish never
+    - name: Smoke test, AppImage
+      if: always()
+      run: xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- node tools/smoke/smoke.js smoke-out/appimage --app "$(ls dist/*.AppImage | head -1)"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: smoke-linux
+        path: smoke-out/
+        retention-days: 14
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22.x
+        cache: npm
+    - run: npm ci
+    - run: npx install-electron --no
+    - run: npm run compile-templates
+    - run: npm test
+    - name: Smoke test, source checkout
+      run: node tools/smoke/smoke.js smoke-out/source
+    - name: Build the app, ad-hoc signed
+      if: always()
+      run: npx electron-builder --mac dir --publish never
+    - name: Smoke test, packaged app
+      if: always()
+      run: node tools/smoke/smoke.js smoke-out/packaged --app "$(ls -d dist/mac*/google-chat-electron.app | head -1)/Contents/MacOS/google-chat-electron"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: smoke-macos
+        path: smoke-out/
+        retention-days: 14

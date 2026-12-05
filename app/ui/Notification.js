@@ -10,6 +10,17 @@ const myNotification = new (function () {
 
     let popup_limit = 0;
     let popup_limit_interval = 0;
+    let failure_logged = false;
+
+    const notificationFailed = function (error) {
+        if (failure_logged) {
+            return false;
+        }
+        failure_logged = true;
+        const hint = process.platform === "darwin" ? " (macOS shows notifications only for signed builds, with notifications allowed in System Settings)" : "";
+        console.warn(`cannot show notifications: ${error}${hint}`);
+        myLogger.add("warn", `cannot show notifications: ${error}${hint}`);
+    }
 
     const setNotificationLimitReached = function (lStatus) {
         if (notification_limit_reached === lStatus) {
@@ -107,6 +118,10 @@ const myNotification = new (function () {
             globalEvents.emit('notification.new', noptions);
             myLogger.add("info", `new notification from ${arg.title}`);
         });
+        ipcMain.on('notification.failed', function (event, error) {
+            notificationFailed(error);
+        });
+        globalEvents.on('notification.failed', notificationFailed);
         ipcMain.on('notification.shown', function (event, arg) {
             console.debug("notification.shown");
             notification_shown();

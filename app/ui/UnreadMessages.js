@@ -27,7 +27,7 @@ const myUnreadMessages = new (function () {
     let problemReported = "";
 
     const classifyFavicon = function (favicon) {
-        if (favicon.match(/chat_offline/)) {
+        if (favicon.match(/chat_offline/) || favicon.match(/chat_[0-9]+_logo_favicon_gray_[0-9]+/)) {
             return "offline";
         }
         if (favicon.match(/chat_new_notif/) || favicon.match(/chat_[0-9]+_logo_favicon_dot_[0-9]+/)) {
@@ -231,7 +231,7 @@ const myUnreadMessages = new (function () {
         });
 
         ipcMain.on('preload.loaded', function (event, url, isFrame) {
-            if (isFrame) {
+            if (isFrame || !chatWindow || chatWindow.isDestroyed() || event.sender !== chatWindow.webContents) {
                 return;
             }
             domSupported = false;

@@ -62,6 +62,8 @@
         window.addEventListener('message', function (e) {
             if (!e.data || typeof(e.data) !== 'string' || e.data.length < 25)
                 return false;
+            if (e.source !== window.parent || e.origin !== mParentOrigin)
+                return false;
 
             let cem = false;
             if (e.data.indexOf('CUSTOM_ELECTRON_MESSAGE,{') === 0) {

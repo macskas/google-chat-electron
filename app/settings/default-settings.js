@@ -36,6 +36,8 @@ let default_settings = {
     "chatwindow.title": { default: "", description: "current title", type: "string", internal: true, persistent: false, mylogger: false  },
     "chatwindow.proxy": { default: "", description: "Google Chat http/https proxy", type: "string", internal: false, persistent: true },
 
+    "desktop.create_entry": { default: 1, description: "Keep a desktop entry for the AppImage (dock badge, GNOME notifications)", type: "boolean", internal: false, persistent: true },
+
     "app.first_run": { default: 1, description: "app.first_run", type: "boolean", internal: true, persistent: true },
     "app.url": { default: "https://mail.google.com/chat/u/0/", description: "chat url", type: "string", internal: false, persistent: true },
     //"app.url": { default: "https://example.com", description: "chat url", type: "string", internal: true, persistent: true },

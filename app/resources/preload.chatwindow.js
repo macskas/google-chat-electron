@@ -5,8 +5,8 @@ window.console.log("preload.js loaded");
     const is_frame = (window.location !== window.parent.location);
 
     let frames = {
-        'unreadcount': { 'origin': false, 'id': 'gtn-roster-iframe-id', 'loaded': false },
-        'audio': { 'origin': false, 'id': 'gtn-brain-iframe-id', 'loaded': false }
+        'unreadcount': { 'origin': false, 'id': 'gtn-roster-iframe-id', 'loaded': false, 'self': false },
+        'audio': { 'origin': false, 'id': 'gtn-brain-iframe-id', 'loaded': false, 'self': false }
     };
 
     let myCache = {
@@ -27,6 +27,12 @@ window.console.log("preload.js loaded");
         }
 
         const f_id = frames[frameAlias].id;
+        if (frames[frameAlias].self) {
+            lMsg.origin = document.location.origin;
+            window.postMessage('CUSTOM_ELECTRON_MESSAGE,' + JSON.stringify(lMsg), document.location.origin);
+            return true;
+        }
+
         let f_origin = frames[frameAlias].origin;
         if (f_origin === false) {
             let f_obj = document.getElementById(f_id);
@@ -231,6 +237,15 @@ window.console.log("preload.js loaded");
             notifyInstance.addEventListener('click', function () {
                 ipcRenderer.send('notification.click');
             });
+            const showTimeout = setTimeout(function () {
+                ipcRenderer.send('notification.failed', 'the notification was not displayed within 5s');
+            }, 5000);
+            notifyInstance.addEventListener('show', function () {
+                clearTimeout(showTimeout);
+            });
+            notifyInstance.addEventListener('close', function () {
+                clearTimeout(showTimeout);
+            });
             ipcRenderer.send('notification.shown', {title: title, options: options });
             return notifyInstance;
         }
@@ -335,8 +350,20 @@ window.console.log("preload.js loaded");
 
     (function () {
         if (!is_frame) {
+            const isTrustedSource = function (e) {
+                if (e.source === window) {
+                    return e.origin === document.location.origin;
+                }
+                return Object.values(frames).some(function (f) {
+                    const el = document.getElementById(f.id);
+                    return el && el.tagName === 'IFRAME' && el.contentWindow === e.source;
+                });
+            };
+
             window.addEventListener('message', function (e) {
                 if (!e.data || typeof(e.data) !== 'string' || e.data.length < 25)
+                    return false;
+                if (!isTrustedSource(e))
                     return false;
 
                 let cem = false;
@@ -357,6 +384,7 @@ window.console.log("preload.js loaded");
                 switch (cem.action) {
                     case 'frame.loaded.unreadcount':
                         frames["unreadcount"].loaded = true;
+                        frames["unreadcount"].self = frames["unreadcount"].self || (e.source === window);
                         ipcRenderer.send('chatWindow.RosterFrame.loaded');
                         updateUnreadCount_request_frame();
                         break;
@@ -376,6 +404,7 @@ window.console.log("preload.js loaded");
 
                     case 'frame.loaded.audio':
                         frames["audio"].loaded = true;
+                        frames["audio"].self = frames["audio"].self || (e.source === window);
                         ipcRenderer.send('chatWindow.AudioFrame.loaded');
                         audio_cache_status_changed();
                         break;
