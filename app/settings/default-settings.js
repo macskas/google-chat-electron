@@ -38,6 +38,8 @@ let default_settings = {
 
     "desktop.create_entry": { default: 1, description: "Keep a desktop entry for the AppImage (dock badge, GNOME notifications)", type: "boolean", internal: false, persistent: true },
 
+    "update.github_token": { default: "", description: "GitHub token for updates (fine-grained, this repository, Contents: read)", type: "secret", internal: false, persistent: true },
+
     "app.first_run": { default: 1, description: "app.first_run", type: "boolean", internal: true, persistent: true },
     "app.url": { default: "https://mail.google.com/chat/u/0/", description: "chat url", type: "string", internal: false, persistent: true },
     //"app.url": { default: "https://example.com", description: "chat url", type: "string", internal: true, persistent: true },
@@ -90,6 +92,16 @@ default_settings["notification.limit_interval"].validator = numberValidator;
 default_settings["notification.limit_count"].validator = numberValidator;
 default_settings["log.memory_buffer_size"].validator = numberValidator;
 default_settings["loadurl.chat.timeout"].validator = numberValidator;
+
+default_settings["update.github_token"].validator = function (lVal) {
+    if (typeof lVal !== "string") {
+        return [ 0, "Invalid input datatype" ];
+    }
+    if (lVal === "" || lVal.match(/^(github_pat_[A-Za-z0-9_]{20,}|gh[opsu]_[A-Za-z0-9]{20,})$/)) {
+        return [ 1, "OK" ];
+    }
+    return [ 0, "Not a GitHub token (expected github_pat_... or ghp_...)" ];
+}
 
 default_settings["unreadcount.app_badge_method"].validator = default_settings["unreadcount.tray_badge_method"].validator = function (lVal) {
     let ret = [ 1, "OK" ];

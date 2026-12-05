@@ -154,7 +154,8 @@ const UserSettings = new (function () {
                         newopts[k] = opts[k].value;
                     }
                 }
-                fs.writeFileSync(filePath, JSON.stringify(newopts));
+                fs.writeFileSync(filePath, JSON.stringify(newopts), { mode: 0o600 });
+                fs.chmodSync(filePath, 0o600);
                 globalEvents.emit("usersettings.saved");
             } catch (e) {
                 myLogger.add("warn", `UserSettings.save: Failed to write config to file: ${filePath}, error: (${e.message})`);

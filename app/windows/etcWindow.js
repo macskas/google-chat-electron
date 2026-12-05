@@ -17,7 +17,8 @@ const getDetailsAssoc = function () {
         'os.release': os.release(),
         'os.arch': os.arch(),
         'os.version': os.version(),
-        'app.locale': app.getLocale()
+        'app.locale': app.getLocale(),
+        'update.source': AutoUpdater.describeSource()
     }
 }
 

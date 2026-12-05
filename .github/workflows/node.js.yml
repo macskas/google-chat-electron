@@ -5,8 +5,40 @@ on:
     branches: [ master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: electron-cd
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+    - uses: actions/checkout@v4
+    - id: release
+      name: Create the draft release once, skip a version that is already published
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        version="$(node -p "require('./package.json').version")"
+        state="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq "[.[] | select(.tag_name == \"v${version}\")] | if length == 0 then \"missing\" elif any(.draft == false) then \"published\" else \"draft\" end")"
+        echo "v${version}: ${state}"
+        if [ "$state" = "published" ]; then
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "$state" = "missing" ]; then
+          gh release create "v${version}" --draft --title "${version}" --notes "" --target "${GITHUB_SHA}"
+        fi
+        echo "publish=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -25,7 +57,11 @@ jobs:
         rm ./app/externalCommand.js
     - run: npm install
     - run: npm run compile-templates
+    - name: Build only
+      if: matrix.os == 'ubuntu-24.04'
+      run: npm run build
     - name: Release
+      if: matrix.os != 'ubuntu-24.04'
       run: npm run deploy
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

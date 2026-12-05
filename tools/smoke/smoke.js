@@ -224,16 +224,23 @@ const screenshot = async (page, name) => {
     const etc = await devtools(cdpPort, (t) => t.type === 'page' && t.url.includes('/resources/etc/index.html'));
     let ui = null;
     try {
-        ui = JSON.parse(await waitFor(() => etc.evaluate("document.querySelector('[name=\"desktop.create_entry\"]') ? JSON.stringify({ jq: jQuery.fn.jquery, notify: typeof jQuery.notify, modal: typeof jQuery.fn.modal, templates: Object.keys(Handlebars.templates || {}).length, inputs: document.querySelectorAll('input,select').length }) : ''"), 15000));
+        ui = JSON.parse(await waitFor(() => etc.evaluate("document.querySelector('[name=\"desktop.create_entry\"]') ? JSON.stringify({ jq: jQuery.fn.jquery, notify: typeof jQuery.notify, modal: typeof jQuery.fn.modal, templates: Object.keys(Handlebars.templates || {}).length, inputs: document.querySelectorAll('input,select').length, tokenField: (document.querySelector('[name=\"update.github_token\"]') || {}).type }) : ''"), 15000));
     } catch (e) {
         ui = { error: e.message };
     }
     check('the settings page renders with jQuery 3, bootstrap and the templates', ui && /^3\./.test(ui.jq) && ui.notify === 'function' && ui.modal === 'function' && ui.templates >= 3, JSON.stringify(ui));
+    check('the update token is a password field', ui && ui.tokenField === 'password', ui ? String(ui.tokenField) : '');
     await etc.evaluate("jQuery.notify({ message: 'smoke' }, { type: 'success' }), true").catch(() => null);
     await sleep(500);
     const notifyEls = await etc.evaluate("document.querySelectorAll('[data-notify=\"container\"]').length").catch(() => 0);
     check('bootstrap4-notify shows a toast', notifyEls > 0, `toasts=${notifyEls}`);
     await screenshot(etc, '2-settings');
+
+    if (APP) {
+        await main.evaluate(`(() => { globalThis.__updateEvents = []; const ge = ${appModule('globalEvents')}; for (const n of ['update-available', 'update-not-available', 'error']) ge.on('autoupdater.' + n, (a) => globalThis.__updateEvents.push(n + ' ' + (typeof a === 'string' ? a : (a && a.version) || ''))); ${appModule('ui/AutoUpdater')}.checkForUpdates(); return true; })()`);
+        const updateEvent = await waitFor(async () => JSON.parse(await main.evaluate('JSON.stringify(globalThis.__updateEvents)'))[0], 30000).catch(() => '');
+        check('the update check without a token either finds the public release or explains the token', /^update-(not-)?available|set the update token/.test(updateEvent), updateEvent);
+    }
 
     const errors = JSON.parse(await main.evaluate('JSON.stringify(globalThis.__smokeErrors)'));
     check('no preload error and no renderer crash', errors.length === 0, errors.join('; '));

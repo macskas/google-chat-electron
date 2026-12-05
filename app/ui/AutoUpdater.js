@@ -1,25 +1,123 @@
 const { autoUpdater } = require('electron-updater');
 const globalEvents = require('../globalEvents');
 const path = require('path');
+const UserSettings = require('../settings/usersettings');
+const appPackage = require('../../package.json');
 
 autoUpdater.autoDownload = false;
 
 const myUpdater = new (function () {
     const self = this;
 
+    let configuredKey = null;
+
     if (process.env.APP_ENV === "dev") {
         autoUpdater.forceDevUpdateConfig = true;
     }
 
-    this.downloadUpdate = function (token) {
-        autoUpdater.downloadUpdate(token).catch((err) => {
-            console.warn('AutoUpdater::downloadUpdate error:', err?.message || err);
+    const packageRepository = function () {
+        const repositoryUrl = String((appPackage.repository && appPackage.repository.url) || "");
+        const m = repositoryUrl.match(/github\.com[\/:]([^\/]+)\/([^\/]+?)(\.git)?$/);
+        return m ? { owner: m[1], repo: m[2] } : null;
+    }
+
+    const envRepository = function () {
+        const value = String(process.env.GCE_UPDATE_REPO || "").trim();
+        if (!value) {
+            return null;
+        }
+        const m = value.match(/^(?:https:\/\/github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+        return m ? { owner: m[1], repo: m[2] } : false;
+    }
+
+    const updateSource = function () {
+        const envToken = String(process.env.GCE_UPDATE_TOKEN || "").trim();
+        const settingsToken = UserSettings.get("update.github_token", "");
+        const envRepo = envRepository();
+        return {
+            token: envToken || settingsToken,
+            tokenSource: envToken ? "GCE_UPDATE_TOKEN" : (settingsToken ? "settings" : ""),
+            envRepo: envRepo,
+            target: envRepo || packageRepository(),
+        };
+    }
+
+    this.describeSource = function () {
+        const source = updateSource();
+        if (source.envRepo === false) {
+            return "invalid GCE_UPDATE_REPO (expected owner/repo)";
+        }
+        if (!source.token && !source.envRepo && process.env.APP_ENV === "dev") {
+            return "dev-app-update.yml";
+        }
+        if (!source.target) {
+            return "unknown";
+        }
+        const mode = source.token ? `private, token from ${source.tokenSource}` : "public";
+        const origin = source.envRepo ? ", repository from GCE_UPDATE_REPO" : "";
+        return `github ${source.target.owner}/${source.target.repo} (${mode}${origin})`;
+    }
+
+    const configureFeed = function () {
+        const source = updateSource();
+        if (source.envRepo === false) {
+            return "GCE_UPDATE_REPO must look like owner/repo.";
+        }
+        if (!source.token && !source.envRepo && process.env.APP_ENV === "dev") {
+            return "";
+        }
+        if (!source.target) {
+            return "Cannot read the GitHub repository from package.json.";
+        }
+        const key = JSON.stringify([source.token, source.target.owner, source.target.repo]);
+        if (key !== configuredKey) {
+            const feed = { provider: "github", owner: source.target.owner, repo: source.target.repo };
+            if (source.token) {
+                feed.private = true;
+                feed.token = source.token;
+            }
+            autoUpdater.setFeedURL(feed);
+            configuredKey = key;
+        }
+        return "";
+    }
+
+    const describeError = function (error) {
+        let message = error == null ? "unknown" : String(error.message || error);
+        const token = updateSource().token;
+        if (token) {
+            message = message.split(token).join("***");
+            if (/\b401\b|Bad credentials/i.test(message)) {
+                return "GitHub rejected the update token (expired or revoked?).";
+            }
+            if (/\b40[34]\b/.test(message)) {
+                return "No access to the releases with this token (it needs Contents: read on this repository), or there is no published release.";
+            }
+        } else if (/\b404\b/.test(message)) {
+            return "No published release found. If the repository is private, set the update token in Settings.";
+        }
+        return message.split("\n")[0];
+    }
+
+    this.downloadUpdate = function (cancellationToken) {
+        const problem = configureFeed();
+        if (problem) {
+            globalEvents.emit("autoupdater.error", problem);
+            return;
+        }
+        autoUpdater.downloadUpdate(cancellationToken).catch((err) => {
+            console.warn('AutoUpdater::downloadUpdate error:', describeError(err));
         });
     }
 
     this.checkForUpdates = function () {
+        const problem = configureFeed();
+        if (problem) {
+            globalEvents.emit("autoupdater.error", problem);
+            return;
+        }
         autoUpdater.checkForUpdates().catch((err) => {
-            console.warn('AutoUpdater::checkForUpdates error:', err?.message || err);
+            console.warn('AutoUpdater::checkForUpdates error:', describeError(err));
         });
     }
 
@@ -35,7 +133,7 @@ const myUpdater = new (function () {
         }
 
         autoUpdater.on('error', (error) => {
-            globalEvents.emit("autoupdater.error", error == null ? "unknown" : error.message);
+            globalEvents.emit("autoupdater.error", describeError(error));
         });
 
         autoUpdater.on('checking-for-update', () => {

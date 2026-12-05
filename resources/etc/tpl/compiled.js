@@ -46,12 +46,14 @@ templates["about.hbs"] = template({"0":function(container,depth0,helpers,partial
     + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_arch") : stack1), depth0))
     + "</td></tr>\n        <tr><th>os.version</th><td>"
     + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_version") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>update.source</th><td>"
+    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"update_source") : stack1), depth0))
     + "</td></tr>\n        </tbody>\n    </table>\n\n    <p>Available version:\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"lastChecked") : stack1),{"name":"if","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":17,"column":8},"end":{"line":37,"column":11}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"lastChecked") : stack1),{"name":"if","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":18,"column":8},"end":{"line":38,"column":11}}})) != null ? stack1 : "")
     + "    </p>\n    <div class=\"row\">\n        <div class=\"col-sm-1\"></div>\n        <button class=\"btn btn-primary btn-check-for-updates btn-sm col-sm-3 m-1\">Check for updates</button>\n        <button class=\"btn btn-success btn-download-update btn-sm col-sm-3 m-1\" "
-    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"update_available") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":42,"column":80},"end":{"line":42,"column":144}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"update_available") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":43,"column":80},"end":{"line":43,"column":144}}})) != null ? stack1 : "")
     + ">Download update</button>\n        <button class=\"btn btn-danger btn-upgrade btn-sm col-sm-3 m-1\" "
-    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"downloaded") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":43,"column":71},"end":{"line":43,"column":129}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"downloaded") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":44,"column":71},"end":{"line":44,"column":129}}})) != null ? stack1 : "")
     + ">Upgrade</button>\n        <div class=\"col-sm-1\"></div>\n    </div>\n    <div id=\"update-feedback\"></div>\n</div>\n";
 },"useData":true});
 templates["settings.hbs"] = template({"0":function(container,depth0,helpers,partials,data,blockParams,depths) {
@@ -67,7 +69,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
     + "</legend>\n"
     + ((stack1 = (lookupProperty(helpers,"ifEquals")||(depth0 && lookupProperty(depth0,"ifEquals"))||container.hooks.helperMissing).call(alias1,blockParams[0][0],"event",{"name":"ifEquals","hash":{},"fn":container.program(1, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"blockParams":blockParams,"loc":{"start":{"line":4,"column":8},"end":{"line":38,"column":21}}})) != null ? stack1 : "")
     + "            <form class=\"form-settings\">\n"
-    + ((stack1 = lookupProperty(helpers,"each").call(alias1,lookupProperty(helpers,"lookup").call(alias1,(depths[1] != null ? lookupProperty(depths[1],"keys") : depths[1]),blockParams[0][0],{"name":"lookup","hash":{},"data":data,"blockParams":blockParams,"loc":{"start":{"line":40,"column":24},"end":{"line":40,"column":49}}}),{"name":"each","hash":{},"fn":container.program(2, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"blockParams":blockParams,"loc":{"start":{"line":40,"column":16},"end":{"line":130,"column":25}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"each").call(alias1,lookupProperty(helpers,"lookup").call(alias1,(depths[1] != null ? lookupProperty(depths[1],"keys") : depths[1]),blockParams[0][0],{"name":"lookup","hash":{},"data":data,"blockParams":blockParams,"loc":{"start":{"line":40,"column":24},"end":{"line":40,"column":49}}}),{"name":"each","hash":{},"fn":container.program(2, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"blockParams":blockParams,"loc":{"start":{"line":40,"column":16},"end":{"line":134,"column":25}}})) != null ? stack1 : "")
     + "        </form>\n    </fieldset>\n";
 },"1":function(container,depth0,helpers,partials,data) {
     return "        <p><small class=\"form-text text-muted\">you can run external command on events</small></p>\n        <p>\n            <small class=\"form-text text-muted\">\n                The communication is done by environments variables.<br/>\n                Following environment variables might be set (examples):<br/>\n\n                <code>GC_EVENT_NAME=\"notification.new\"</code><br/>\n                <code>GC_APP_URL=\"https://mail.google.com/chat/u/0/\"</code><br/>\n                <code>GC_APP_VERSION=\"1.0.0\"</code><br/>\n\n                <code>GC_CW_FAVICON=\"https://ssl.gstatic.com/ui/v1/icons/mail/images/favicon_chat_new_notif_r4.ico\"</code><br/>\n                <code>GC_CW_TITLE=\"Firstname Lastname messaged you - Chat\"</code><br/>\n\n                <code>GC_NOTIFICATION_ENABLED=\"1\"</code><br/>\n                <code>GC_NOTIFICATION_THROTTLED=\"0\"</code><br/>\n                <code>GC_PROCESS_PARENT_PID=\"271964\"</code><br/>\n                <code>GC_PROCESS_PID=\"271971\"</code><br/>\n                <code>GC_PROCESS_TIMEOUT_MS=\"1000\"</code><br/>\n                <code>GC_REQUEST_TIME=\"1707987513\"</code><br/>\n                <code>GC_IDLE_TIME=\"6\"</code><br/>\n\n                <code>GC_SELF_EMAIL=\"my@email\"</code><br/>\n                <code>GC_SELF_NAME=\"my username\"</code><br/>\n                <code>GC_SELF_STATUS=\"Status: Active\"</code><br/>\n                <code>GC_SELF_USERPATH=\"/chat/u/0\"</code><br/>\n\n                <br/>\n                <code>GC_EV_BODY=\"test message\"</code><br/>\n                <code>GC_EV_ICON=\"https://lh3.googleusercontent.com/a/...=s192-k-no\"</code><br/>\n                <code>GC_EV_TAG=\"ASD7yGm/13123123123\"</code><br/>\n                <code>GC_EV_TITLE=\"Firstname Lastname\"</code><br/>\n            </small>\n        </p>\n";
@@ -79,7 +81,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
         return undefined
     };
 
-  return ((stack1 = lookupProperty(helpers,"unless").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"internal") : depth0),{"name":"unless","hash":{},"fn":container.program(3, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":41,"column":20},"end":{"line":129,"column":31}}})) != null ? stack1 : "");
+  return ((stack1 = lookupProperty(helpers,"unless").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"internal") : depth0),{"name":"unless","hash":{},"fn":container.program(3, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":41,"column":20},"end":{"line":133,"column":31}}})) != null ? stack1 : "");
 },"3":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
@@ -88,7 +90,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
         return undefined
     };
 
-  return ((stack1 = (lookupProperty(helpers,"switch")||(depth0 && lookupProperty(depth0,"switch"))||container.hooks.helperMissing).call(depth0 != null ? depth0 : (container.nullContext || {}),(data && lookupProperty(data,"key")),{"name":"switch","hash":{},"fn":container.program(4, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":42,"column":24},"end":{"line":128,"column":35}}})) != null ? stack1 : "");
+  return ((stack1 = (lookupProperty(helpers,"switch")||(depth0 && lookupProperty(depth0,"switch"))||container.hooks.helperMissing).call(depth0 != null ? depth0 : (container.nullContext || {}),(data && lookupProperty(data,"key")),{"name":"switch","hash":{},"fn":container.program(4, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":42,"column":24},"end":{"line":132,"column":35}}})) != null ? stack1 : "");
 },"4":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
@@ -99,7 +101,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
 
   return ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"unreadcount.app_badge_method",{"name":"case","hash":{},"fn":container.program(5, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":43,"column":28},"end":{"line":71,"column":37}}})) != null ? stack1 : "")
     + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"unreadcount.tray_badge_method",{"name":"case","hash":{},"fn":container.program(7, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":72,"column":28},"end":{"line":100,"column":37}}})) != null ? stack1 : "")
-    + ((stack1 = (lookupProperty(helpers,"default")||(depth0 && lookupProperty(depth0,"default"))||alias2).call(alias1,"",{"name":"default","hash":{},"fn":container.program(8, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":101,"column":28},"end":{"line":127,"column":40}}})) != null ? stack1 : "");
+    + ((stack1 = (lookupProperty(helpers,"default")||(depth0 && lookupProperty(depth0,"default"))||alias2).call(alias1,"",{"name":"default","hash":{},"fn":container.program(8, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":101,"column":28},"end":{"line":131,"column":40}}})) != null ? stack1 : "");
 },"5":function(container,depth0,helpers,partials,data) {
     var stack1, helper, alias1=container.lambda, alias2=container.escapeExpression, alias3=depth0 != null ? depth0 : (container.nullContext || {}), alias4=container.hooks.helperMissing, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
@@ -151,7 +153,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
   return "                                <div class=\"form-group row\">\n                                    <label class=\"col-sm-7 col-form-label col-form-label-sm\">"
     + container.escapeExpression(container.lambda((depth0 != null ? lookupProperty(depth0,"description") : depth0), depth0))
     + "</label>\n                                    <div class=\"col-sm-5\">\n"
-    + ((stack1 = (lookupProperty(helpers,"switch")||(depth0 && lookupProperty(depth0,"switch"))||container.hooks.helperMissing).call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"type") : depth0),{"name":"switch","hash":{},"fn":container.program(9, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":105,"column":40},"end":{"line":124,"column":51}}})) != null ? stack1 : "")
+    + ((stack1 = (lookupProperty(helpers,"switch")||(depth0 && lookupProperty(depth0,"switch"))||container.hooks.helperMissing).call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"type") : depth0),{"name":"switch","hash":{},"fn":container.program(9, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":105,"column":40},"end":{"line":128,"column":51}}})) != null ? stack1 : "")
     + "                                    </div>\n                                </div>\n";
 },"9":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, lookupProperty = container.lookupProperty || function(parent, propertyName) {
@@ -164,7 +166,8 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
   return ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"boolean",{"name":"case","hash":{},"fn":container.program(10, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":106,"column":44},"end":{"line":111,"column":53}}})) != null ? stack1 : "")
     + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"key",{"name":"case","hash":{},"fn":container.program(11, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":112,"column":44},"end":{"line":115,"column":53}}})) != null ? stack1 : "")
     + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"number",{"name":"case","hash":{},"fn":container.program(12, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":116,"column":44},"end":{"line":119,"column":53}}})) != null ? stack1 : "")
-    + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"string",{"name":"case","hash":{},"fn":container.program(13, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":120,"column":44},"end":{"line":123,"column":53}}})) != null ? stack1 : "");
+    + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"secret",{"name":"case","hash":{},"fn":container.program(13, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":120,"column":44},"end":{"line":123,"column":53}}})) != null ? stack1 : "")
+    + ((stack1 = (lookupProperty(helpers,"case")||(depth0 && lookupProperty(depth0,"case"))||alias2).call(alias1,"string",{"name":"case","hash":{},"fn":container.program(14, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":124,"column":44},"end":{"line":127,"column":53}}})) != null ? stack1 : "");
 },"10":function(container,depth0,helpers,partials,data) {
     var stack1, helper, alias1=container.escapeExpression, alias2=depth0 != null ? depth0 : (container.nullContext || {}), alias3=container.hooks.helperMissing, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
@@ -221,6 +224,21 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
     + alias2(alias1((depth0 != null ? lookupProperty(depth0,"value") : depth0), depth0))
     + "\" />\n                                                <div class=\"feedback\"></div>\n";
 },"13":function(container,depth0,helpers,partials,data) {
+    var helper, alias1=container.escapeExpression, alias2=container.lambda, lookupProperty = container.lookupProperty || function(parent, propertyName) {
+        if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
+          return parent[propertyName];
+        }
+        return undefined
+    };
+
+  return "                                                <input type=\"password\" autocomplete=\"off\" spellcheck=\"false\" class=\"form-control form-control-sm\" placeholder=\"not set\" name=\""
+    + alias1(((helper = (helper = lookupProperty(helpers,"key") || (data && lookupProperty(data,"key"))) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"key","hash":{},"data":data,"loc":{"start":{"line":121,"column":174},"end":{"line":121,"column":184}}}) : helper)))
+    + "\" data-type=\""
+    + alias1(alias2((depth0 != null ? lookupProperty(depth0,"type") : depth0), depth0))
+    + "\" value=\""
+    + alias1(alias2((depth0 != null ? lookupProperty(depth0,"value") : depth0), depth0))
+    + "\" />\n                                                <div class=\"feedback\"></div>\n";
+},"14":function(container,depth0,helpers,partials,data) {
     var helper, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -231,7 +249,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
   return "                                                <input class=\"form-control form-control-sm\" placeholder=\"default: "
     + alias2(alias1((depth0 != null ? lookupProperty(depth0,"default") : depth0), depth0))
     + "\" name=\""
-    + alias2(((helper = (helper = lookupProperty(helpers,"key") || (data && lookupProperty(data,"key"))) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"key","hash":{},"data":data,"loc":{"start":{"line":121,"column":140},"end":{"line":121,"column":150}}}) : helper)))
+    + alias2(((helper = (helper = lookupProperty(helpers,"key") || (data && lookupProperty(data,"key"))) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"key","hash":{},"data":data,"loc":{"start":{"line":125,"column":140},"end":{"line":125,"column":150}}}) : helper)))
     + "\" data-type=\""
     + alias2(alias1((depth0 != null ? lookupProperty(depth0,"type") : depth0), depth0))
     + "\" value=\""
@@ -245,7 +263,7 @@ templates["settings.hbs"] = template({"0":function(container,depth0,helpers,part
         return undefined
     };
 
-  return ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"categories") : depth0),{"name":"each","hash":{},"fn":container.program(0, data, 1, blockParams, depths),"inverse":container.noop,"data":data,"blockParams":blockParams,"loc":{"start":{"line":1,"column":4},"end":{"line":133,"column":13}}})) != null ? stack1 : "")
+  return ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"categories") : depth0),{"name":"each","hash":{},"fn":container.program(0, data, 1, blockParams, depths),"inverse":container.noop,"data":data,"blockParams":blockParams,"loc":{"start":{"line":1,"column":4},"end":{"line":137,"column":13}}})) != null ? stack1 : "")
     + "    <fieldset class=\"no-bootstrap\">\n        <legend class=\"no-bootstrap\">action</legend>\n        <form class=\"\">\n            <div class=\"form-group row\">\n                <div class=\"col-sm-2\">\n                    <button class=\"btn btn-success btn-block btn-custom-save\">save</button>\n                </div>\n            </div>\n        </form>\n    </fieldset>";
 },"useData":true,"useDepths":true,"useBlockParams":true});
 templates["logs.hbs"] = template({"0":function(container,depth0,helpers,partials,data) {
