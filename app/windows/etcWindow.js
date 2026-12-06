@@ -1,5 +1,6 @@
 const globalEvents = require("../globalEvents");
-const {nativeImage, app, BrowserWindow, ipcMain} = require("electron");
+const {nativeImage, app, BrowserWindow, ipcMain, nativeTheme} = require("electron");
+const { themeSource, windowBackground } = require("../ui/themeSource");
 const path = require("path");
 const UserSettings = require("../settings/usersettings");
 const url = require("url");
@@ -58,7 +59,7 @@ const _myWindow = new (function() {
         myWindow = new BrowserWindow({
             width: UserSettings.get(`${windowType}Window.width`),
             height: UserSettings.get(`${windowType}Window.height`),
-            backgroundColor: 'lightgray',
+            backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
             title: windowTitle,
             show: true,
             icon: icon,
@@ -179,6 +180,24 @@ const _myWindow = new (function() {
 
     globalEvents.on("autoupdater.error", function (errorString) {
         self.remote_send("about.update", "error",errorString);
+    });
+
+    const themeState = () => ({ theme: themeSource(UserSettings.get("ui.theme", "system")), dark: nativeTheme.shouldUseDarkColors });
+
+    ipcMain.on("ui.theme.request", function (event) {
+        event.reply("ui.theme.response", themeState());
+    });
+
+    ipcMain.on("ui.theme.set", function (event, theme) {
+        UserSettings.set("ui.theme", theme);
+        event.reply("ui.theme.response", themeState());
+    });
+
+    nativeTheme.on("updated", function () {
+        if (myWindow) {
+            myWindow.setBackgroundColor(windowBackground(nativeTheme.shouldUseDarkColors));
+        }
+        self.remote_send("ui.theme.response", themeState());
     });
 
     ipcMain.on("logs.request", function (event, arg) {

@@ -1,4 +1,5 @@
 const path = require('path');
+const { THEMES } = require('../ui/themeSource');
 const fs = require('fs');
 
 let default_settings = {
@@ -35,6 +36,8 @@ let default_settings = {
     "chatwindow.favicon": { default: "", description: "current favicon", type: "string", internal: true, persistent: false, mylogger: true },
     "chatwindow.title": { default: "", description: "current title", type: "string", internal: true, persistent: false, mylogger: false  },
     "chatwindow.proxy": { default: "", description: "Google Chat http/https proxy", type: "string", internal: false, persistent: true },
+
+    "ui.theme": { default: "system", description: "Color theme of the settings, loader and chat windows", type: "string", internal: false, persistent: true },
 
     "desktop.create_entry": { default: 1, description: "Keep a desktop entry for the AppImage (dock badge, GNOME notifications)", type: "boolean", internal: false, persistent: true },
 
@@ -92,6 +95,13 @@ default_settings["notification.limit_interval"].validator = numberValidator;
 default_settings["notification.limit_count"].validator = numberValidator;
 default_settings["log.memory_buffer_size"].validator = numberValidator;
 default_settings["loadurl.chat.timeout"].validator = numberValidator;
+
+default_settings["ui.theme"].validator = function (lVal) {
+    if (!THEMES.includes(lVal)) {
+        return [ 0, `should be one of ${THEMES.join(", ")}` ];
+    }
+    return [ 1, "OK" ];
+}
 
 default_settings["update.github_token"].validator = function (lVal) {
     if (typeof lVal !== "string") {

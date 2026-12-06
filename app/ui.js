@@ -14,6 +14,7 @@ const globalEvents = require('./globalEvents');
 
 const myLogger = require('./logger');
 const { ensureDesktopEntry } = require('./ui/desktopEntry');
+const { themeSource } = require('./ui/themeSource');
 const AutoUpdater = require('./ui/AutoUpdater');
 const myTray = require('./ui/Tray');
 const myNotification = require('./ui/Notification');
@@ -40,7 +41,6 @@ if (process.env['CHROME_DESKTOP']) {
     appTitle = process.env['CHROME_DESKTOP'].replace(/\.desktop$/, '');
 }
 
-nativeTheme.themeSource = 'dark';
 
 const destroyWindows = function () {
     chatWindow.destroy();
@@ -61,6 +61,10 @@ app.whenReady().then(() => {
     }
     let first_run = UserSettings.get("app.first_run", 0);
     UserSettings.setUserDataPath("default", app.getPath("userData"));
+    nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));
+    globalEvents.on('usersettings.modified.ui.theme', function () {
+        nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));
+    });
     if (process.platform === "linux" && app.isPackaged && process.env.APPIMAGE && UserSettings.get("desktop.create_entry", 1)) {
         try {
             const entry = ensureDesktopEntry({

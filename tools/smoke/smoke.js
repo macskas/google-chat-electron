@@ -236,6 +236,32 @@ const screenshot = async (page, name) => {
     check('bootstrap4-notify shows a toast', notifyEls > 0, `toasts=${notifyEls}`);
     await screenshot(etc, '2-settings');
 
+    const themeNow = async () => JSON.parse(await main.evaluate(`JSON.stringify({ source: require('electron').nativeTheme.themeSource, setting: ${appModule('settings/usersettings')}.get('ui.theme') })`));
+    const themeStart = await themeNow();
+    check('the theme follows the system by default', themeStart.source === 'system' && themeStart.setting === 'system', JSON.stringify(themeStart));
+    const themeSteps = [];
+    for (const want of ['light', 'dark', 'system']) {
+        await etc.evaluate("document.querySelector('.btn-theme').click(), true");
+        const got = await waitFor(async () => { const t = await themeNow(); return t.source === want ? t : null; }, 5000).catch(() => null);
+        const pageState = await etc.evaluate("JSON.stringify({ label: document.querySelector('.btn-theme').textContent, dark: matchMedia('(prefers-color-scheme: dark)').matches, bg: getComputedStyle(document.body).backgroundColor })");
+        themeSteps.push({ want, got, ...JSON.parse(pageState) });
+        if (want !== 'system') {
+            await screenshot(etc, `3-theme-${want}`);
+        }
+    }
+    check('the theme button cycles light, dark, system and the page follows', themeSteps.every((s) => s.got && s.got.setting === s.want && s.label.startsWith(`theme: ${s.want}`))
+        && themeSteps[0].dark === false && themeSteps[1].dark === true && themeSteps[0].bg !== themeSteps[1].bg, JSON.stringify(themeSteps));
+
+    await etc.evaluate("document.querySelector('[data-item=\"logs\"]').click(), true");
+    const logMarkup = await waitFor(() => etc.evaluate("document.querySelector('.log-table') ? JSON.stringify({ rows: document.querySelectorAll('.log-table tbody tr').length, keys: document.querySelectorAll('.log-table .log-key').length, levels: document.querySelectorAll('.log-table [class*=\"log-level-\"]').length }) : ''"), 10000).then(JSON.parse).catch((e) => ({ error: e.message }));
+    await screenshot(etc, '4-logs');
+    await main.evaluate(`${appModule('settings/usersettings')}.set('ui.theme', 'dark'), true`);
+    await sleep(800);
+    await screenshot(etc, '4-logs-dark');
+    await main.evaluate(`${appModule('settings/usersettings')}.set('ui.theme', 'system'), true`);
+    check('the logs page colours levels and message parts', logMarkup.rows > 0 && logMarkup.keys > 0 && logMarkup.levels === logMarkup.rows, JSON.stringify(logMarkup));
+    await etc.evaluate("document.querySelector('[data-item=\"settings\"]').click(), true").catch(() => null);
+
     if (APP) {
         await main.evaluate(`(() => { globalThis.__updateEvents = []; const ge = ${appModule('globalEvents')}; for (const n of ['update-available', 'update-not-available', 'error']) ge.on('autoupdater.' + n, (a) => globalThis.__updateEvents.push(n + ' ' + (typeof a === 'string' ? a : (a && a.version) || ''))); ${appModule('ui/AutoUpdater')}.checkForUpdates(); return true; })()`);
         const updateEvent = await waitFor(async () => JSON.parse(await main.evaluate('JSON.stringify(globalThis.__updateEvents)'))[0], 30000).catch(() => '');

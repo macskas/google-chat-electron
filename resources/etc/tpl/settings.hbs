@@ -98,6 +98,18 @@
                                     </div>
                                 </div>
                             {{/case}}
+                            {{#case "ui.theme"}}
+                                <div class="form-group row">
+                                    <label class="col-sm-7 col-form-label col-form-label-sm">{{ this.description }}</label>
+                                    <div class="col-sm-5">
+                                        <select class="form-control form-control-sm" data-type="{{ this.type }}" name="{{ @key }}">
+                                            <option value="system" {{#ifEquals this.value "system"}}SELECTED{{/ifEquals}}>system</option>
+                                            <option value="light" {{#ifEquals this.value "light"}}SELECTED{{/ifEquals}}>light</option>
+                                            <option value="dark" {{#ifEquals this.value "dark"}}SELECTED{{/ifEquals}}>dark</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            {{/case}}
                             {{#default ""}}
                                 <div class="form-group row">
                                     <label class="col-sm-7 col-form-label col-form-label-sm">{{ this.description }}</label>

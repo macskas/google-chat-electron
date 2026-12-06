@@ -59,6 +59,11 @@ const UserSettings = new (function () {
         }
 
         if (oldValue !== newValue && configLoaded) {
+            if (opts[key].type === "secret") {
+                const mask = (v) => (v ? "(set)" : "(not set)");
+                oldValue = mask(oldValue);
+                newValue = mask(newValue);
+            }
             if (opts[key].internal) {
                 myLogger.add("debug", `settings.modified: key="${key}", old value="${oldValue}" new value="${newValue}"`);
             } else {

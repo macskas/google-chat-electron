@@ -1,5 +1,6 @@
 const globalEvents = require("../globalEvents");
-const {nativeImage, app, BrowserWindow, shell, webFrameMain, ipcMain, desktopCapturer, Notification} = require("electron");
+const {nativeImage, app, BrowserWindow, shell, webFrameMain, ipcMain, desktopCapturer, Notification, nativeTheme} = require("electron");
+const { windowBackground } = require("../ui/themeSource");
 const path = require("path");
 const UserSettings = require("../settings/usersettings");
 const url = require("url");
@@ -88,7 +89,7 @@ const _myWindow = new (function() {
         myWindow = new BrowserWindow({
             width: UserSettings.get(`${windowType}Window.width`),
             height: UserSettings.get(`${windowType}Window.height`),
-            backgroundColor: 'darkgray',
+            backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
             title: windowTitle,
             show: false,
             minimizable: true,
