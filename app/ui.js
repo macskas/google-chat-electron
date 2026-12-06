@@ -100,7 +100,7 @@ app.whenReady().then(() => {
     }
 
     if (process.platform === "win32") {
-        app.setAppUserModelId(require('../package.json').build.appId);
+        app.setAppUserModelId(require('./appId'));
     }
 
     globalEvents.on('reinit', function () {

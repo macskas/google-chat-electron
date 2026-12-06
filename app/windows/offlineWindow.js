@@ -169,7 +169,7 @@ const _myWindow = new (function() {
         chatLoaderTimeout = setTimeout(function () {
             chatWindow.destroy();
             chatLoaderTimeout = false;
-            myWindow.remote_send("load.error", {
+            self.remote_send("load.error", {
                 code: 0,
                 message: `Connection timed out after ${ltimeout}s`,
                 type: "manual",
