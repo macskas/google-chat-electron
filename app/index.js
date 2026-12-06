@@ -2,7 +2,7 @@ require('console-stamp')(console, {
     format: ':date(yyyy/mm/dd HH:MM:ss) :label'
 });
 
-if (!process.env.APP_ENV && process.env.APP_ENV !== "dev") {
+if (!process.env.APP_ENV) {
     console["log"] = console["info"] = console["debug"] = console["warn"] = function () {
         return false;
     }
@@ -15,8 +15,18 @@ try {
     process.env.APP_ECMD = "0";
 }
 
+const { app } = require('electron');
 const UserSettings = require('./settings/usersettings');
-const globalEvents = require('./globalEvents');
+
+app.setName(process.env.CHROME_DESKTOP ? process.env.CHROME_DESKTOP.replace(/\.desktop$/, '') : 'google-chat-electron');
+
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+}
+
+UserSettings.setUserDataPath("default", app.getPath("userData"));
+UserSettings.set("app.version", app.getVersion());
 
 if (process.env.APP_ENV === "dev") {
     let uf_resolve_ok = false;

@@ -1,8 +1,8 @@
-const { Tray, nativeImage, app, Menu, ipcMain} = require('electron');
-const path = require('path');
+const { app, ipcMain } = require('electron');
 const UserSettings = require("../settings/usersettings");
 const globalEvents = require('../globalEvents');
 const myTray = require('./Tray');
+const { classifyFavicon } = require('../lib/favicon');
 
 
 const myUnreadMessages = new (function () {
@@ -25,19 +25,6 @@ const myUnreadMessages = new (function () {
     let problemCurrent = "";
     let problemSince = 0;
     let problemReported = "";
-
-    const classifyFavicon = function (favicon) {
-        if (favicon.match(/chat_offline/) || favicon.match(/chat_[0-9]+_logo_favicon_gray_[0-9]+/)) {
-            return "offline";
-        }
-        if (favicon.match(/chat_new_notif/) || favicon.match(/chat_[0-9]+_logo_favicon_dot_[0-9]+/)) {
-            return "unread";
-        }
-        if (favicon.match(/favicon_chat/) || favicon.match(/chat_[0-9]+_logo_favicon_no_dot_[0-9]+/)) {
-            return "read";
-        }
-        return "unknown";
-    };
 
     const isFaviconTrusted = function () {
         return faviconState === "unread" || faviconState === "read";

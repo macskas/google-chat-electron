@@ -58,24 +58,6 @@ window.console.log("preload.js loaded");
             console.warn(`sendMessageToFrame - unable to communicate with frame: ${frameAlias}, origin: ${f_origin}`);
         }
     }
-    const updateUnreadCount_v1 = function (forceUpdate){
-        const nl = document.querySelectorAll('[role=group][aria-label][data-tooltip-align] SPAN[aria-hidden=true]');
-        if (!nl) {
-            return false;
-        }
-        let unreadCount = 0;
-        for (let i = 0; i < nl.length; i++) {
-            if (nl[i].innerText.match(/^[0-9]+$/)) {
-                unreadCount += parseInt(nl[i].innerText, 10);
-            }
-        }
-        if (forceUpdate || unreadCount !== myCache.unreadCount) {
-            myCache.unreadCount = unreadCount;
-            ipcRenderer.send('unreadcount.update', myCache.unreadCount);
-        }
-        return true;
-    };
-
     const updateUnreadCount_v2 = function (lUnreadCount, forceUpdate) {
         if (forceUpdate || lUnreadCount !== myCache.unreadCount) {
             myCache.unreadCount = lUnreadCount;
@@ -226,7 +208,7 @@ window.console.log("preload.js loaded");
             update_audio_cache();
         });
 
-        newNotification = function (title, options) {
+        const newNotification = function (title, options) {
             options.notification_enabled = notification_enabled;
             ipcRenderer.send('notification.new', {title: title, options: options });
             updateUnreadCount_request_frame();
@@ -407,13 +389,6 @@ window.console.log("preload.js loaded");
                         frames["audio"].self = frames["audio"].self || (e.source === window);
                         ipcRenderer.send('chatWindow.AudioFrame.loaded');
                         audio_cache_status_changed();
-                        break;
-
-                    case 'audioframe.play':
-
-                        break;
-                    case 'audioframe.setAudioPlayStatus':
-
                         break;
                 }
             });

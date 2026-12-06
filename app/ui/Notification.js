@@ -56,7 +56,6 @@ const myNotification = new (function () {
                 setNotificationLimitReached(false);
             }
         }
-        // console.log(`limit: ${popup_limit} - limit_interval: ${popup_limit_interval}`);
     }
 
     const checkBucketCron = function () {
@@ -78,7 +77,6 @@ const myNotification = new (function () {
                 limit_bucket.splice(0, expiredCount);
             }
         }
-        //console.log(`checkBucketCron(${limit_bucket.length}, ${popup_limit}, ${notification_limit_reached})`);
 
         if (limit_bucket.length >= popup_limit) {
             setNotificationLimitReached(true);

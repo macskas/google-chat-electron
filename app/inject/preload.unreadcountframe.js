@@ -2,29 +2,19 @@
     if (window._unreadCountLoaded) {
         return false;
     }
-    const mParentOrigin = '{PARENT_ORIGIN}';
+    const channel = createFrameChannel(FRAME_PARENT_ORIGIN);
     window._unreadCountLoaded = true;
     let uinterval;
     let unreadCount = -1;
     let unreadCountSupported = false;
 
 
-    const _sendParentMessage = function (lMsg) {
-        if (mParentOrigin.indexOf('PARENT_ORIGIN') !== -1) {
-            return false;
-        }
-        if (typeof(lMsg) !== 'object') {
-            return false;
-        }
-        lMsg.origin = document.location.origin;
-        window.parent.postMessage('CUSTOM_ELECTRON_MESSAGE,' + JSON.stringify(lMsg), mParentOrigin);
-    }
 
     const recalculateUnreadCount = function () {
         const sectionList = document.querySelectorAll('DIV[data-section-type]');
         if (!sectionList.length) {
             if (unreadCountSupported) {
-                _sendParentMessage({ 'action': 'unreadcount.support.disabled' });
+                channel.send({ 'action': 'unreadcount.support.disabled' });
                 unreadCountSupported = false;
             }
             return false;
@@ -48,50 +38,25 @@
             }
         }
         if (!unreadCountSupported) {
-            _sendParentMessage({ 'action': 'unreadcount.support.enabled' });
+            channel.send({ 'action': 'unreadcount.support.enabled' });
             unreadCountSupported = true;
         }
 
         if (tmp_unreadCount !== unreadCount) {
             unreadCount = tmp_unreadCount;
-            _sendParentMessage({ 'action': 'unreadcount.changed', 'count': unreadCount });
+            channel.send({ 'action': 'unreadcount.changed', 'count': unreadCount });
         }
     }
 
     const _init = function () {
-        window.addEventListener('message', function (e) {
-            if (!e.data || typeof(e.data) !== 'string' || e.data.length < 25)
-                return false;
-            if (e.source !== window.parent || e.origin !== mParentOrigin)
-                return false;
-
-            let cem = false;
-            if (e.data.indexOf('CUSTOM_ELECTRON_MESSAGE,{') === 0) {
-                e.preventDefault();
-                try {
-                    cem = JSON.parse(e.data.substring(24));
-                } catch (e) {
-                    return false;
-                }
-            }
-            if (typeof(cem) !== 'object')
-                return false;
-
-            if (!cem.hasOwnProperty('action'))
-                return false;
-
-            console.log(`CEM(unreadcount,${document.location.origin})`, cem);
+        channel.listen(function (cem) {
             if (cem.action === 'unreadcount.request') {
                 recalculateUnreadCount();
-            }
-
-            if (cem.action === 'origin.set' && cem.hasOwnProperty('url') && typeof(cem.url) === 'string') {
-                console.log("origin.set", cem.url);
             }
         });
 
         console.log("preload.unreadcountframe.js loaded in " + window.location.origin + ".");
-        _sendParentMessage({ 'action': 'frame.loaded.unreadcount' });
+        channel.send({ 'action': 'frame.loaded.unreadcount' });
 
         recalculateUnreadCount();
         if (uinterval) {

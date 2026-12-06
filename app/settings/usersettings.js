@@ -38,7 +38,18 @@ const UserSettings = new (function () {
                 globalEvents.emit("usersettings.ready", { 'path': filePath, 'exists': false });
             }
         } catch (e) {
-            myLogger.add("warn", `UserSettings.setUserDataPath(): Failed to read ${filePath}`)
+            const backup = `${filePath}.corrupt-${Date.now()}`;
+            try {
+                if (!(e instanceof SyntaxError)) {
+                    throw e;
+                }
+                fs.renameSync(filePath, backup);
+                myLogger.add("warn", `UserSettings.setUserDataPath(): cannot read ${filePath} (${e.message}), moved it to ${backup} and started from the defaults`);
+            } catch (renameError) {
+                myLogger.add("warn", `UserSettings.setUserDataPath(): cannot read ${filePath} (${e.message})`);
+            }
+            configLoaded = true;
+            globalEvents.emit("usersettings.ready", { 'path': filePath, 'exists': false });
         }
     }
 
@@ -72,14 +83,6 @@ const UserSettings = new (function () {
         }
     }
 
-    this.getMeta = function (key) {
-        if (opts.hasOwnProperty(key)) {
-            return opts[key];
-        } else {
-            return {};
-        }
-    }
-
     this.get = function (key, defaultValue) {
         if (opts.hasOwnProperty(key)) {
             if (opts[key].hasOwnProperty("value")) {
@@ -107,6 +110,9 @@ const UserSettings = new (function () {
     }
 
     this.restore_default = function (key) {
+        if (!opts.hasOwnProperty(key)) {
+            return [ 0, "Invalid key" ];
+        }
         if (opts[key].hasOwnProperty("value")) {
             const oldValue = opts[key].value;
             delete opts[key]["value"];
@@ -129,6 +135,13 @@ const UserSettings = new (function () {
             if (ret[0] === 0) {
                 return ret;
             }
+        }
+        if (ret.length > 2) {
+            val = ret[2];
+            ret = [ ret[0], ret[1] ];
+        }
+        if (opts[key].hasOwnProperty("value") && opts[key].value === val) {
+            return ret;
         }
         const oldValue = opts[key].value;
         opts[key].value = val;

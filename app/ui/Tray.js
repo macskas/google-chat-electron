@@ -100,29 +100,6 @@ const myTray = new (function () {
             ]
         });
 
-        /*
-        menuItems.push({
-            label: 'notifications toggle',
-            click: () => {
-                if (UserSettings.get('notification.enabled', 1) === 1) {
-                    UserSettings.set('notification.enabled', 0);
-                } else {
-                    UserSettings.set('notification.enabled', 1);
-                }
-            }
-        });
-        let myNotificationStatus = null;
-        if (UserSettings.get('notification.enabled', 1) === 1) {
-            myNotificationStatus = "Notifications: on";
-        } else {
-            myNotificationStatus = "Notifications: off";
-        }
-        if (myNotificationStatus) {
-            menuItems.push({
-                enabled: false,
-                label: `${myNotificationStatus}`
-            });
-        }*/
 
         if (myStatus) {
             menuItems.push({
@@ -270,6 +247,7 @@ const myTray = new (function () {
 
     globalEvents.on('window.create.chat', function (arg)  {
         chatWindow = arg;
+        chatLoaded = false;
     });
 
     globalEvents.on('window.destroy.chat', function ()  {
@@ -300,7 +278,7 @@ const myTray = new (function () {
         self.setOnline(isOn);
     });
 
-    globalEvents.on('usersettings.modified.chatwindow.status', function (oldVal, newVal)  {
+    globalEvents.on('usersettings.modified.chatwindow.status', function (key, oldVal, newVal)  {
         if (newVal === "") {
             self.setStatus(null);
         } else {

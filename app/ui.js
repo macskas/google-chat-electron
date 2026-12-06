@@ -1,20 +1,13 @@
 'use strict'
 
-const {
-    app, BrowserWindow, ipcMain,
-    nativeImage, globalShortcut, Notification, Tray,
-    dialog, nativeTheme, webFrameMain, Menu, contextBridge
-} = require('electron');
+const { app, BrowserWindow, nativeTheme, Menu } = require('electron');
 
-const fs = require("fs");
-const fs_extra = require('fs-extra');
 const path = require('path');
 const UserSettings = require('./settings/usersettings');
 const globalEvents = require('./globalEvents');
 
-const myLogger = require('./logger');
-const { ensureDesktopEntry } = require('./ui/desktopEntry');
-const { themeSource } = require('./ui/themeSource');
+const { setupDesktopEntry, registerClearAppData } = require('./ui/appData');
+const { themeSource } = require('./lib/themeSource');
 const AutoUpdater = require('./ui/AutoUpdater');
 const myTray = require('./ui/Tray');
 const myNotification = require('./ui/Notification');
@@ -35,67 +28,22 @@ if (process.platform === "linux") {
 }
 
 
-let appTitle = 'google-chat-electron';
-
-if (process.env['CHROME_DESKTOP']) {
-    appTitle = process.env['CHROME_DESKTOP'].replace(/\.desktop$/, '');
-}
-
-
 const destroyWindows = function () {
     chatWindow.destroy();
     offlineWindow.destroy();
     etcWindow.destroy();
 }
 
-app.setName(appTitle);
 app.disableHardwareAcceleration();
 
 
 app.whenReady().then(() => {
-    const gotTheLock = app.requestSingleInstanceLock()
-    if (!gotTheLock) {
-        app.quit()
-        return false;
-    }
-    let first_run = UserSettings.get("app.first_run", 0);
-    UserSettings.setUserDataPath("default", app.getPath("userData"));
-    UserSettings.set("app.version", app.getVersion());
     nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));
     globalEvents.on('usersettings.modified.ui.theme', function () {
         nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));
     });
-    if (process.platform === "linux" && app.isPackaged && process.env.APPIMAGE && UserSettings.get("desktop.create_entry", 1)) {
-        try {
-            const entry = ensureDesktopEntry({
-                appImage: process.env.APPIMAGE,
-                iconFile: path.join(app.getAppPath(), "resources/icons/normal/512.png"),
-            });
-            if (entry.status === "created" || entry.status === "updated") {
-                myLogger.add("info", `desktop entry ${entry.status}: ${entry.file}`);
-            } else if (entry.status === "foreign") {
-                myLogger.add("info", `desktop entry left alone, it was not written by this app: ${entry.file}`);
-            }
-            if (entry.iconError) {
-                myLogger.add("warn", `cannot install the desktop entry icon (${entry.iconError})`);
-            }
-        } catch (e) {
-            myLogger.add("warn", `cannot write the desktop entry (${e.message})`);
-        }
-    }
-    /*
-    const menu = new Menu();
-    menu.append(new MenuItem({
-        label: 'Electron',
-        submenu: [{
-            role: 'ctrl+f',
-            accelerator: process.platform === 'darwin' ? 'Cmd+F' : 'Ctrl+F',
-            click: () => {
-                window.webContents.send('on-find');
-            }
-        }]
-    }));
-    Menu.setApplicationMenu(menu);*/
+    setupDesktopEntry();
+    registerClearAppData();
 
     Menu.setApplicationMenu(null);
     if (process.platform === 'darwin') {
@@ -130,25 +78,6 @@ app.whenReady().then(() => {
     app.on("before-quit", function () {
         destroyWindows();
         console.log("app::event::before-quit");
-    });
-
-    globalEvents.on('ui.clear.appdata', function () {
-        const userdataPath = app.getPath('userData');
-        const indexedDB = path.join(userdataPath, "IndexedDB");
-        if (!fs.existsSync(indexedDB)) {
-            dialog.showErrorBox("remove aborted", `It is unsafe to delete userDataPath. Directory does not exist: ${indexedDB}`);
-            return false;
-        }
-        // on ubuntu 18.04 close all windows lead to SIGSEGV for some reason, but needs destroyAllWindows first
-
-        fs_extra.remove(userdataPath)
-            .then(function () {
-                app.relaunch();
-                app.quit();
-            })
-            .catch(function (e) {
-                dialog.showErrorBox("userData remove failed.", `Delete failed. Please close application and remove the userData(${userdataPath}) manually.`);
-            });
     });
 
     const restoreWindow = function (win) {

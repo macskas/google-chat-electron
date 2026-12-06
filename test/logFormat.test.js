@@ -1,7 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { formatLogMessage } = require('../app/ui/logFormat');
+const { formatLogMessage } = require('../app/lib/logFormat');
 
 describe('log message formatting', () => {
     it('escapes html before adding any markup', () => {

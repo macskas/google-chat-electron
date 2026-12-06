@@ -1,9 +1,9 @@
 const globalEvents = require("../globalEvents");
-const {nativeImage, app, BrowserWindow, ipcMain, nativeTheme} = require("electron");
-const { themeSource, windowBackground } = require("../ui/themeSource");
+const { app, BrowserWindow, ipcMain, nativeTheme } = require("electron");
+const { themeSource, windowBackground } = require("../lib/themeSource");
+const { attachBase, persistSize, localPageOptions } = require("./windowBase");
 const path = require("path");
 const UserSettings = require("../settings/usersettings");
-const url = require("url");
 const os = require("os");
 const myLogger = require("../logger");
 const AutoUpdater = require("../ui/AutoUpdater");
@@ -27,59 +27,13 @@ const _myWindow = new (function() {
     const self = this;
     let myWindow = null;
 
-    this.remote_send = function (...args) {
-        if (!myWindow || !myWindow.webContents)
-            return false;
-        myWindow.webContents.send(...args);
-    }
+    attachBase(self, windowType, () => myWindow, (w) => { myWindow = w; });
 
-    this.getWindow = function () {
-        return myWindow;
-    }
-
-    this.show = function () {
-        if (!myWindow)
-            return;
-        myWindow.show();
-    }
-
-    this.destroy = function () {
-        if (myWindow) {
-            myWindow.destroy();
-            myWindow = null;
-            globalEvents.emit(`window.destroyed.${windowType}`);
-        }
-        globalEvents.emit(`window.destroy.${windowType}`);
-    }
     this.create = function () {
         self.destroy();
-        const windowTitle = app.getName() + '-' + windowType;
-
-        const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'resources/icons/normal/256.png'));
-        myWindow = new BrowserWindow({
-            width: UserSettings.get(`${windowType}Window.width`),
-            height: UserSettings.get(`${windowType}Window.height`),
-            backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
-            title: windowTitle,
-            show: true,
-            icon: icon,
-            center: true,
-            frame: true,
-            menu: null,
-            autoHideMenuBar: true,
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false,
-                sandbox: false,
-                defaultEncoding: 'UTF-8',
-                autoplayPolicy: 'no-user-gesture-required',
-                webgl: false,
-                disableBlinkFeatures: 'Auxclick',
-                spellcheck: false
-            }
-        });
-
-        myWindow.setTitle(windowTitle);
+        const options = localPageOptions(windowType);
+        myWindow = new BrowserWindow(options);
+        myWindow.setTitle(options.title);
 
         if (process.env.APP_ENV === "dev") {
             myWindow.webContents.openDevTools()
@@ -111,48 +65,19 @@ const _myWindow = new (function() {
             myWindow.show();
             self.remote_send("about.version", app.getVersion());
             self.remote_send("about.extra", getDetailsAssoc());
+            self.remote_send("about.status", AutoUpdater.getStatus());
             if (process.env.APP_ECMD !== "1") {
                 self.remote_send("category.disable", "event", "");
             }
         });
 
-        let resizeTimer = null;
+        persistSize(myWindow, windowType);
 
-        myWindow.on('resize', () => {
-            if (resizeTimer) {
-                clearTimeout(resizeTimer);
-                resizeTimer = false;
-            }
-            resizeTimer = setTimeout(function () {
-                if (myWindow) {
-                    let {width, height} = myWindow.getBounds();
-                    console.debug(`${windowType}Window::resize ${width}x${height}`);
-                    UserSettings.set(`${windowType}Window.width`, width);
-                    UserSettings.set(`${windowType}Window.height`, height);
-                }
-                resizeTimer = false;
-            }, 500);
-        });
+        globalEvents.emit(`window.create.${windowType}`, myWindow);
 
-        globalEvents.emit(`window.create.${windowType}`);
-
-        myWindow.loadURL(url.format({
-            pathname: path.join(__dirname, '../../resources/etc/index.html'),
-            protocol: 'file:',
-            slashes: true
-        }));
+        myWindow.loadFile(path.join(__dirname, '../../resources/etc/index.html'));
     }
 
-    globalEvents.on('devconsole.open', function () {
-        if (!myWindow || !myWindow.webContents) {
-            return false;
-        }
-        try {
-            myWindow.webContents.openDevTools();
-        } catch (e) {
-            console.warn(`Failed to open developer console. ${e.code}`);
-        }
-    });
 
     globalEvents.on("usersettings.saved", function() {
         self.remote_send("settings.saved");
@@ -176,6 +101,10 @@ const _myWindow = new (function() {
 
     globalEvents.on("autoupdater.update-downloaded", function (availableVersion) {
         self.remote_send("about.update", "update-downloaded", availableVersion);
+    });
+
+    globalEvents.on("autoupdater.status", function (status) {
+        self.remote_send("about.status", status);
     });
 
     globalEvents.on("autoupdater.error", function (errorString) {

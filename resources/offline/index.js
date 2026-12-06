@@ -65,7 +65,6 @@
     oError.innerText = '';
   }
 
-  ipcRenderer.send('offline.loaded', document.location.href);
 
   ipcRenderer.on("load.error", function (event, last_error) {
     const retry_btn = document.getElementById('retry-btn');

@@ -1,4 +1,3 @@
-const path = require('path');
 const globalEvents = require('./globalEvents');
 const myLogger = require('./logger');
 const UserSettings = require("./settings/usersettings");
@@ -7,10 +6,7 @@ const fs = require('fs');
 const { powerMonitor } = require('electron');
 
 const ExternalCommand = new (function () {
-    const self = this;
-
     this.run_command = function (lCmd, lArgs, lEnv, lTimeoutSeconds) {
-        const self = this;
         const env_prefix = "GC_";
         let newenv = {};
         let timeoutMs = 1000;
@@ -22,7 +18,6 @@ const ExternalCommand = new (function () {
             const { signal } = controller;
 
             let wc = child_process.spawn(cmd, cmd_args, {
-                //stdio: [ 'ignore', 'ignore', 'ignore' ],
                 signal: signal,
                 timeout: timeoutMs,
                 env: newenv,
@@ -30,27 +25,17 @@ const ExternalCommand = new (function () {
             });
 
             wc.on('error', (err) => {
-                // console.error("*error", err);
-            });
-
-            wc.on('exit', (rc, signal) => {
-//                console.log("Exit", rc, signal);
-            });
-
-            wc.on('disconnect', () => {
-//                console.log("disconnect");
+                myLogger.add('warn', `Command failed to run (${cmd}): ${err.message}`);
             });
 
             wc.on('close', (code, signal) => {
                 if (code !== 0) {
-                    myLogger.warn(`Command exited abnormally (${cmd}) - (rc: ${code}, killed: ${wc.killed})`);
+                    myLogger.add('warn', `Command exited abnormally (${cmd}) - (rc: ${code}, killed: ${wc.killed})`);
                 }
             });
 
             wc.on('spawn', () => {
                 console.debug(`Command spawned (${cmd})`);
-                //controller.abort();
-                //console.log(wc.killed, wc.connected);
             });
         }
 
@@ -102,6 +87,7 @@ const ExternalCommand = new (function () {
                     cmd = lCmd;
                 } catch (e) {
                     myLogger.add('warn', `Command runner failed. cmd: ${lCmd}, err: ${e.message}`);
+                    return false;
                 }
             } else {
                 return false;

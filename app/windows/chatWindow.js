@@ -1,21 +1,20 @@
 const globalEvents = require("../globalEvents");
-const {nativeImage, app, BrowserWindow, shell, webFrameMain, ipcMain, desktopCapturer, Notification, nativeTheme} = require("electron");
-const { windowBackground } = require("../ui/themeSource");
+const { app, BrowserWindow, shell, webFrameMain, ipcMain, desktopCapturer } = require("electron");
+const { attachBase, persistSize, windowOptions } = require("./windowBase");
 const path = require("path");
 const UserSettings = require("../settings/usersettings");
-const url = require("url");
-const os = require("os");
-const myTray = require("../ui/Tray");
-const fs = require("fs");
 const myLogger = require('../logger');
 const onlineStatus = require('../onlineStatus');
+const { isOnlineFavicon } = require('../lib/favicon');
+const { decideWindowOpen } = require('../lib/windowOpenPolicy');
+const { createDownloadToast, attachDownloads } = require('./chat/downloads');
+const { frameScript } = require('./chat/frameScripts');
 
 const windowType = 'chat';
 
 const _myWindow = new (function() {
     const self = this;
     let myWindow = null;
-    let appUrl = UserSettings.get('app.url');
     let last_error = {
         'url': '',
         'type': '',
@@ -28,8 +27,6 @@ const _myWindow = new (function() {
     let originUrl = false;
     let originUrlBase = false;
 
-    let audioframe_js = "";
-    const downloadSessions = new WeakSet();
     let fixedProxyApplied = false;
 
     const applyProxySetting = function (ses) {
@@ -48,59 +45,22 @@ const _myWindow = new (function() {
             myLogger.add("info", "Proxy settings reset to the system configuration.");
         });
     };
-    let unreadcountframe_js = "";
 
-    this.remote_send = function (...args) {
-        if (!myWindow || !myWindow.webContents)
-            return false;
-        myWindow.webContents.send(...args);
-    }
-
-    this.getWindow = function () {
-        return myWindow;
-    }
-
-    this.show = function () {
-        if (!myWindow)
-            return;
-        myWindow.show();
-    }
-
-    this.isChatLoaded = function () {
-        return chatLoaded;
-    }
-
-    this.destroy = function () {
-        if (myWindow) {
-            myWindow.destroy();
-            myWindow = null;
-            globalEvents.emit(`window.destroyed.${windowType}`);
-        }
-        globalEvents.emit(`window.destroy.${windowType}`);
-    }
+    attachBase(self, windowType, () => myWindow, (w) => { myWindow = w; });
+    const downloadToast = createDownloadToast(() => myWindow);
 
     this.create = function () {
         self.destroy();
-        const windowTitle = app.getName();
-        const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'resources/icons/normal/256.png'));
         chatLoaded = false;
         let currentFavicon = false;
 
-        myWindow = new BrowserWindow({
-            width: UserSettings.get(`${windowType}Window.width`),
-            height: UserSettings.get(`${windowType}Window.height`),
-            backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
-            title: windowTitle,
+        myWindow = new BrowserWindow(windowOptions(windowType, {
+            title: app.getName(),
             show: false,
             minimizable: true,
             maximizable: true,
-            icon: icon,
-            autoHideMenuBar: true,
-            center: true,
-            frame: true,
-            menu: null,
             webPreferences: {
-                preload: path.join(__dirname, '../resources/preload.chatwindow.js'),
+                preload: path.join(__dirname, '../inject/preload.chatwindow.js'),
                 nodeIntegration: false,
                 nodeIntegrationInSubFrames: false,
                 contextIsolation: false,
@@ -111,7 +71,7 @@ const _myWindow = new (function() {
                 disableBlinkFeatures: 'Auxclick',
                 spellcheck: false
             }
-        });
+        }));
 
         // Permission handlers for camera, microphone, screen share, notifications
         const allowedPermissions = ['media', 'mediaKeySystem', 'notifications', 'display-capture'];
@@ -127,66 +87,14 @@ const _myWindow = new (function() {
         // Screen share: use native OS picker (Electron 30+)
         myWindow.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
             desktopCapturer.getSources({ types: ['screen', 'window'] }).then((sources) => {
-                callback({ video: sources[0], audio: 'loopback' });
+                callback(sources.length ? { video: sources[0], audio: 'loopback' } : {});
+            }).catch((e) => {
+                myLogger.add("warn", `Screen share failed: ${e.message}`);
+                callback({});
             });
         }, { useSystemPicker: true });
 
-        const downloadSession = myWindow.webContents.session;
-        if (!downloadSessions.has(downloadSession)) {
-        downloadSessions.add(downloadSession);
-        downloadSession.on('will-download', (event, item, webContents) => {
-            const fileName = item.getFilename();
-            const totalBytes = item.getTotalBytes();
-            console.debug(`chatWindow::will-download ${fileName} (${totalBytes} bytes)`);
-
-            // Taskbar progress: indeterminate while size unknown
-            myWindow?.setProgressBar(0.01);
-            showDownloadToast(`Downloading ${fileName}\u2026`);
-
-            item.on('updated', (event, state) => {
-                if (state === 'progressing') {
-                    if (item.getTotalBytes() > 0) {
-                        const fraction = item.getReceivedBytes() / item.getTotalBytes();
-                        const percent = Math.round(fraction * 100);
-                        console.debug(`chatWindow::download-progress ${fileName} ${percent}%`);
-                        myWindow?.setProgressBar(fraction);
-                        showDownloadToast(`Downloading ${fileName}\u2026 ${percent}%`);
-                    } else {
-                        // Unknown size — indeterminate progress
-                        myWindow?.setProgressBar(0.5, { mode: 'indeterminate' });
-                    }
-                } else if (state === 'interrupted') {
-                    myWindow?.setProgressBar(-1);
-                    hideDownloadToast();
-                }
-            });
-
-            item.once('done', (event, state) => {
-                myWindow?.setProgressBar(-1);
-                hideDownloadToast();
-                if (state === 'completed') {
-                    const savePath = item.getSavePath();
-                    console.debug(`chatWindow::download-complete ${fileName}`);
-                    myLogger.add("info", `Download complete: ${fileName}`);
-
-                    const notification = new Notification({
-                        title: 'Download complete',
-                        body: fileName,
-                        silent: true
-                    });
-                    notification.on('click', () => {
-                        shell.showItemInFolder(savePath);
-                    });
-                    notification.on('failed', (event, error) => {
-                        globalEvents.emit('notification.failed', error);
-                    });
-                    notification.show();
-                } else {
-                    console.warn(`chatWindow::download-failed ${fileName} (${state})`);
-                }
-            });
-        });
-        }
+        attachDownloads(myWindow.webContents.session, () => myWindow, downloadToast);
 
         myWindow.once('ready-to-show', () => {
             console.debug("chatWindow::ready-to-show");
@@ -202,48 +110,20 @@ const _myWindow = new (function() {
 
         myWindow.webContents.setWindowOpenHandler(({ url }) => {
             console.debug(`chatWindow::setWindowOpenHandler(${url})`);
-
-            // Google auth — keep in main window
-            if (url.match(/^https:\/\/accounts\.google\.com/)) {
-                myWindow.webContents.loadURL(url);
-                return { action: 'deny' };
-            }
-
-            // Google Meet — allow new window
-            if (url.indexOf("https://meet.google.com") !== -1) {
-                return { action: 'allow' };
-            }
-
-            // Google Chat URLs (both mail.google.com/chat and chat.google.com)
-            const isChatUrl = url.match(/^https:\/\/(mail\.google\.com\/chat|chat\.google\.com)\/u\/[0-9]+/);
-            if (isChatUrl) {
-                // Attachment download — let session handle it (will-download fires)
-                if (url.indexOf("get_attachment_url") !== -1) {
-                    console.debug(`chatWindow::download-starting ${url.substring(0, 120)}`);
+            switch (decideWindowOpen(url)) {
+                case "allow":
+                    return { action: 'allow' };
+                case "load":
+                    myWindow.webContents.loadURL(url);
+                    break;
+                case "download":
                     myWindow.setProgressBar(0.01, { mode: 'indeterminate' });
-                    showDownloadToast('Preparing download\u2026');
+                    downloadToast.show('Preparing download\u2026');
                     myWindow.webContents.downloadURL(url);
-                    return { action: 'deny' };
-                }
-                // Other chat navigation — stay in main window
-                myWindow.webContents.loadURL(url);
-                return { action: 'deny' };
+                    break;
+                default:
+                    shell.openExternal(url);
             }
-
-            // Google image CDN (lh3, lh4, etc.) - inline images clicked for fullscreen
-            if (url.match(/^https:\/\/lh[0-9]+\.googleusercontent\.com\//)) {
-                shell.openExternal(url);
-                return { action: 'deny' };
-            }
-
-            // Google Drive links — open externally
-            if (url.match(/^https:\/\/drive\.google\.com\//)) {
-                shell.openExternal(url);
-                return { action: 'deny' };
-            }
-
-            // Everything else — external browser
-            shell.openExternal(url);
             return { action: 'deny' };
         });
 
@@ -289,16 +169,13 @@ const _myWindow = new (function() {
                 return false;
 
             if (myurl.indexOf("/frame") !== -1 && myurl.indexOf("shell") !== -1 && myurl.indexOf("gtn-brain-iframe-id") !== -1 && myurl.indexOf("id=world") !== -1) {
-                //console.debug('** roster frame **', myurl, frameProcessId, frameRoutingId);
                 console.log("chatWindow::RosterFrame::navigate");
                 const frame = webFrameMain.fromId(frameProcessId, frameRoutingId);
                 if (frame) {
                     console.log("chatWindow::RosterFrame::found");
-                    const codeUnreadCount = unreadcountframe_js.replace('{PARENT_ORIGIN}', originUrlBase);
-                    frame.executeJavaScript(codeUnreadCount);
+                    frame.executeJavaScript(frameScript('unreadcountframe', originUrlBase)).catch(() => {});
                 }
             }
-            //console.debug('chatWindow::did-frame-navigate', url, frameProcessId, frameRoutingId);
 
 
             if (myurl.match(/wfi=(gtn-brain-iframe-id|gtn-roster-iframe-id)/)) {
@@ -306,8 +183,7 @@ const _myWindow = new (function() {
                 const frame = webFrameMain.fromId(frameProcessId, frameRoutingId);
                 if (frame) {
                     console.log("chatWindow::AudioFrame::found");
-                    const code = audioframe_js.replace('{PARENT_ORIGIN}', originUrlBase);
-                    frame.executeJavaScript(code);
+                    frame.executeJavaScript(frameScript('audioframe', originUrlBase)).catch(() => {});
                 }
             }
         });
@@ -334,9 +210,7 @@ const _myWindow = new (function() {
             if (!favicons || !favicons.length)
                 return false;
 
-            if (favicons[0].match(/chat_offline/) || favicons[0].match(/chat_[0-9]+_logo_favicon_gray_[0-9]+/)) {
-                onlineStatus.setOffline();
-            }  else if (favicons[0].match(/favicon_chat/) || favicons[0].match(/chat_[0-9]+_logo_favicon_(no_)?dot_[0-9]+/)) {
+            if (isOnlineFavicon(favicons[0])) {
                 onlineStatus.setOnline();
             } else {
                 onlineStatus.setOffline();
@@ -379,23 +253,7 @@ const _myWindow = new (function() {
             }
         });
 
-        let resizeTimer = null;
-
-        myWindow.on('resize', () => {
-            if (resizeTimer) {
-                clearTimeout(resizeTimer);
-                resizeTimer = false;
-            }
-            resizeTimer = setTimeout(function () {
-                if (myWindow) {
-                    let {width, height} = myWindow.getBounds();
-                    console.debug(`chatWindow::resize ${width}x${height}`);
-                    UserSettings.set(`${windowType}Window.width`, width);
-                    UserSettings.set(`${windowType}Window.height`, height);
-                }
-                resizeTimer = false;
-            }, 500);
-        });
+        persistSize(myWindow, windowType);
 
         if (UserSettings.get("notification.enabled", 1) === 1) {
             globalEvents.emit("notification.enable");
@@ -409,7 +267,7 @@ const _myWindow = new (function() {
             myLogger.add("warn", `Proxy settings failed: ${e.message}`);
         }).finally(() => {
             if (myWindow === windowToLoad && !windowToLoad.isDestroyed()) {
-                windowToLoad.loadURL(appUrl);
+                windowToLoad.loadURL(UserSettings.get('app.url'));
             }
         });
     }
@@ -436,26 +294,37 @@ const _myWindow = new (function() {
         }
     });
 
+    const fromChatWindow = (event) => !!myWindow && event.sender === myWindow.webContents;
+
     ipcMain.on("userinfo.path", function (event, path) {
-        //console.log(`** userinfo.path: '${path}'`);
-        UserSettings.set("chatwindow.userpath", path);
+        if (fromChatWindow(event)) {
+            UserSettings.set("chatwindow.userpath", path);
+        }
     });
     ipcMain.on("userinfo.email", function (event, email) {
-        //console.log(`** userinfo.email: '${email}'`);
-        UserSettings.set("chatwindow.email", email);
+        if (fromChatWindow(event)) {
+            UserSettings.set("chatwindow.email", email);
+        }
     });
 
     ipcMain.on("userinfo.name", function (event, name) {
-        //console.log(`** userinfo.name: '${name}'`);
-        UserSettings.set("chatwindow.name", name);
+        if (fromChatWindow(event)) {
+            UserSettings.set("chatwindow.name", name);
+        }
     });
 
-    ipcMain.on('chatWindow.AudioFrame.loaded', function (eventsourceOrigin) {
+    ipcMain.on('chatWindow.AudioFrame.loaded', function (event) {
+        if (!fromChatWindow(event)) {
+            return;
+        }
         myLogger.add('debug', 'AudioFrame detected (notification mute supported).');
         UserSettings.set("feature.audioframe", 1);
     });
 
-    ipcMain.on('chatWindow.RosterFrame.loaded', function (eventsourceOrigin) {
+    ipcMain.on('chatWindow.RosterFrame.loaded', function (event) {
+        if (!fromChatWindow(event)) {
+            return;
+        }
         myLogger.add('debug', 'RosterFrame detected. (native notification counter enabled)');
         UserSettings.set("feature.rosterframe", 1);
     });
@@ -475,8 +344,8 @@ const _myWindow = new (function() {
             return;
         }
         console.log("chatWindow::TopLevelChat::found");
-        for (const code of [unreadcountframe_js, audioframe_js]) {
-            event.senderFrame.executeJavaScript(code.replace('{PARENT_ORIGIN}', pageUrl.origin)).catch(function (e) {
+        for (const name of ['unreadcountframe', 'audioframe']) {
+            event.senderFrame.executeJavaScript(frameScript(name, pageUrl.origin)).catch(function (e) {
                 console.warn(`chatWindow::TopLevelChat inject failed: ${e.message}`);
             });
         }
@@ -493,6 +362,9 @@ const _myWindow = new (function() {
     });
 
     ipcMain.on('statusChanged', function (event, arg) {
+        if (!fromChatWindow(event)) {
+            return;
+        }
         console.debug('chatWindow::event.statusChanged', arg);
         let statusMessage = [];
         if (arg.main.text) {
@@ -505,7 +377,7 @@ const _myWindow = new (function() {
         if (arg.main.tooltip) {
             statusMessage.push(arg.main.tooltip);
         }
-        if (statusMessage) {
+        if (statusMessage.length) {
             UserSettings.set("feature.status", 1);
             UserSettings.set("chatwindow.status", statusMessage.join(" | "));
         } else {
@@ -514,14 +386,7 @@ const _myWindow = new (function() {
         }
     });
 
-    globalEvents.on(`window.request-destroy.${windowType}`, function () {
-        self.destroy();
-    });
-
     globalEvents.on('notification.throttle', function (arg) {
-        if (myWindow) {
-            myWindow.emit('audio-frame-sound', !arg);
-        }
         self.remote_send("notification.throttle", arg);
     });
 
@@ -529,9 +394,10 @@ const _myWindow = new (function() {
         if (!myWindow || !myWindow.webContents || !myWindow.webContents.session)
             return false;
         myWindow.webContents.session.clearCache().then(function () {
-            console.log("chatWindow::clear::cache::done");
             myLogger.add("info", "chatWindow::clear::cache::done");
-        })
+        }).catch(function (e) {
+            myLogger.add("warn", `chatWindow::clear::cache failed: ${e.message}`);
+        });
     });
 
     globalEvents.on('notification.new', function () {
@@ -548,26 +414,14 @@ const _myWindow = new (function() {
             return false;
 
         myWindow.webContents.session.clearStorageData().then(function () {
-            console.log("chatWindow::clear::cookie::done");
             myLogger.add("info", "chatWindow::clear::cookie::done");
             globalEvents.emit("reinit");
+        }).catch(function (e) {
+            myLogger.add("warn", `chatWindow::clear::cookie failed: ${e.message}`);
         });
     });
 
-    //globalEvents.emit(`usersettings.modified.${key}`, key, oldValue, newValue);
-
-    globalEvents.on('devconsole.open', function () {
-        if (!myWindow || !myWindow.webContents) {
-            return false;
-        }
-        try {
-            myWindow.webContents.openDevTools();
-        } catch (e) {
-            console.warn(`Failed to open developer console. ${e.code}`);
-        }
-    });
-
-    globalEvents.on('usersettings.modified.chatwindow.proxy', function (oldVal, newVal) {
+    globalEvents.on('usersettings.modified.chatwindow.proxy', function () {
         if (!myWindow || !myWindow.webContents || !myWindow.webContents.session) {
             return false;
         }
@@ -586,58 +440,6 @@ const _myWindow = new (function() {
         isAppQuitting = true;
     });
 
-    const readAudioFrameJS = function () {
-        try {
-            const tmpjs = fs.readFileSync(path.join(__dirname, '../resources/preload.audioframe.js'));
-            if (tmpjs && tmpjs.length) {
-                audioframe_js = tmpjs.toString();
-            }
-        } catch (e) {
-            console.log(e);
-        }
-    }
-
-    const readUnreadCountFrameJS = function () {
-        try {
-            const tmpjs = fs.readFileSync(path.join(__dirname, '../resources/preload.unreadcountframe.js'));
-            if (tmpjs && tmpjs.length) {
-                unreadcountframe_js = tmpjs.toString();
-            }
-        } catch (e) {
-            console.log(e);
-        }
-    }
-
-    function showDownloadToast(text) {
-        if (!myWindow || !myWindow.webContents) return;
-        const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        myWindow.webContents.executeJavaScript(`
-            (function() {
-                let t = document.getElementById('electron-download-toast');
-                if (!t) {
-                    t = document.createElement('div');
-                    t.id = 'electron-download-toast';
-                    t.style.cssText = 'position:fixed;bottom:0;left:0;right:0;height:32px;background:#202124;color:#e8eaed;font:13px/32px Roboto,sans-serif;padding:0 16px;z-index:2147483647;display:flex;align-items:center;border-top:1px solid #3c4043;transition:opacity .2s;';
-                }
-                t.textContent = '${escaped}';
-                t.style.opacity = '1';
-                document.body.appendChild(t);
-            })();
-        `).catch(() => {});
-    }
-
-    function hideDownloadToast() {
-        if (!myWindow || !myWindow.webContents) return;
-        myWindow.webContents.executeJavaScript(`
-            (function() {
-                const t = document.getElementById('electron-download-toast');
-                if (t) { t.style.opacity = '0'; setTimeout(() => t.remove(), 200); }
-            })();
-        `).catch(() => {});
-    }
-
-    readAudioFrameJS();
-    readUnreadCountFrameJS();
 })();
 
 

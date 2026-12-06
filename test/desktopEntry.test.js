@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { ensureDesktopEntry, desktopEntryContent } = require('../app/ui/desktopEntry');
+const { ensureDesktopEntry, desktopEntryContent } = require('../app/lib/desktopEntry');
 
 const haveValidator = spawnSync('sh', ['-c', 'command -v desktop-file-validate']).status === 0;
 const haveGio = spawnSync('python3', ['-c', "import gi; gi.require_version('Gio', '2.0'); from gi.repository import Gio"]).status === 0;

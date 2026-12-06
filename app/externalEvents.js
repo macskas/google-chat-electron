@@ -1,6 +1,6 @@
 const globalEvents = require('./globalEvents');
 const UserSettings = require("./settings/usersettings");
-let externalCommand = function () { this.run_command = function () {} };
+let externalCommand = { run_command: function () {} };
 if (process.env.APP_ECMD === "1") {
     externalCommand = require('./externalCommand');
 }

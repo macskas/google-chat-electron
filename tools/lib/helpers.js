@@ -1,4 +1,3 @@
-const { spawn } = require('node:child_process');
 const net = require('node:net');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,8 +10,6 @@ const freePorts = async (count) => {
     await Promise.all(servers.map((s) => new Promise((resolve) => s.close(resolve))));
     return ports;
 };
-
-const freePort = async () => (await freePorts(1))[0];
 
 const waitFor = async (fn, ms = 15000) => {
     const end = Date.now() + ms;
@@ -28,19 +25,6 @@ const waitFor = async (fn, ms = 15000) => {
         await sleep(100);
     }
 };
-
-const portOpen = (port) => new Promise((resolve) => {
-    const s = net.createConnection(port, '127.0.0.1');
-    s.once('connect', () => { s.destroy(); resolve(true); });
-    s.once('error', () => resolve(false));
-});
-
-const run = (cmd, args, env = {}) => new Promise((resolve) => {
-    const c = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
-    let err = '';
-    c.stderr.on('data', (d) => { err += d; });
-    c.on('close', (code) => resolve({ code, err }));
-});
 
 const devtools = async (port, filter) => {
     const target = await waitFor(async () => {
@@ -83,4 +67,4 @@ const devtools = async (port, filter) => {
     return { send, evaluate, close: () => ws.close() };
 };
 
-module.exports = { sleep, freePort, freePorts, waitFor, portOpen, run, devtools };
+module.exports = { sleep, freePorts, waitFor, devtools };

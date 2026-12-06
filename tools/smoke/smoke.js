@@ -102,7 +102,7 @@ const screenshot = async (page, name) => {
         note('no FUSE: the AppImage runs extracted, with APPIMAGE set by the test');
     }
     fs.mkdirSync(userData, { recursive: true });
-    fs.writeFileSync(path.join(userData, 'default.json'), JSON.stringify({ 'app.first_run': 0, 'app.version': '0.0.1' }));
+    fs.writeFileSync(path.join(userData, 'default.json'), JSON.stringify({ 'app.first_run': 0, 'app.version': '0.0.1', 'app.url': 'https://mail.google.com/chat/u/1/' }));
 
     const notifyMonitor = busAvailable ? dbusMonitor("interface='org.freedesktop.Notifications',member='Notify'") : null;
     const badgeMonitor = busAvailable ? dbusMonitor("interface='com.canonical.Unity.LauncherEntry'") : null;
@@ -135,13 +135,10 @@ const screenshot = async (page, name) => {
     check('the stored app.version is the running version, not the one left in default.json', versions.stored === versions.app, JSON.stringify(versions));
     note(`electron ${await main.evaluate('process.versions.electron')}, app ${await main.evaluate("require('electron').app.getVersion()")}`);
 
-    let chat = null;
-    try {
-        chat = await waitFor(async () => { const w = await chatWindow(); return w && w.visible ? w : null; }, 45000);
-    } catch (e) {
-        chat = await chatWindow();
-    }
+    const visibleChatWindow = async () => { const w = await chatWindow(); return w && w.visible ? w : null; };
+    const chat = await waitFor(visibleChatWindow, 45000).catch(() => chatWindow());
     check('the chat window opens', chat && chat.visible, JSON.stringify(await windows()).slice(0, 300));
+    check('the chat window loads app.url from default.json', !!chat && /chat\/u\/1\//.test(decodeURIComponent(chat.url)), chat ? chat.url : '');
 
     const page = await devtools(cdpPort, (t) => t.type === 'page' && /^https?:/.test(t.url));
     await waitFor(() => page.evaluate("document.readyState === 'complete'"), 30000).catch(() => null);
@@ -150,12 +147,7 @@ const screenshot = async (page, name) => {
     await screenshot(page, '1-chat');
 
     await waitFor(() => page.evaluate("new Notification('smoke-title', { body: 'smoke-body', silent: true }), true"), 15000);
-    let reached = null;
-    try {
-        reached = await waitFor(async () => (await logs()).find((l) => l.includes('new notification from smoke-title')), 5000);
-    } catch (e) {
-        reached = null;
-    }
+    const reached = await waitFor(async () => (await logs()).find((l) => l.includes('new notification from smoke-title')), 5000).catch(() => null);
     check('a web notification reaches the main process', reached, reached || '');
     const failure = await waitFor(async () => (await logs()).find((l) => l.includes('cannot show notifications')), 9000).catch(() => null);
     const hasServer = notifyMonitor && haveCommand('dbus-send') ? notificationServerOnBus() : null;
@@ -186,13 +178,28 @@ const screenshot = async (page, name) => {
 
     const badgeOk = await main.evaluate("require('electron').app.setBadgeCount(7)");
     check('app.setBadgeCount() succeeds', badgeOk === true, String(badgeOk));
-    if (badgeMonitor) {
-        let signal = false;
-        try {
-            signal = await waitFor(() => badgeMonitor.text().split(/^signal /m).some((block) => block.includes('"application://google-chat-electron.desktop"') && /"count"\s+variant\s+int64 7\b/.test(block)), 3000);
-        } catch (e) {
-            signal = false;
+
+    const frameCheck = await (async () => {
+        const origin = await page.evaluate('location.origin');
+        await page.evaluate("globalThis.__frameMsgs = [], window.addEventListener('message', (e) => { if (typeof e.data === 'string' && e.data.startsWith('CUSTOM_ELECTRON_MESSAGE,{')) globalThis.__frameMsgs.push(JSON.parse(e.data.slice(24)).action); }), true");
+        for (const name of ['unreadcountframe', 'audioframe']) {
+            const code = await main.evaluate(`${appModule('windows/chat/frameScripts')}.frameScript(${JSON.stringify(name)}, ${JSON.stringify(origin)})`);
+            await page.evaluate(code);
         }
+        await sleep(300);
+        const post = (action) => page.evaluate(`window.postMessage('CUSTOM_ELECTRON_MESSAGE,' + JSON.stringify({ action: ${JSON.stringify(action)}, origin: location.origin }), location.origin), true`);
+        await post('mute');
+        await sleep(200);
+        const muted = await page.evaluate("(() => { const a = new Audio(); a.play().catch(() => {}); return JSON.stringify({ enabled: window._AudioPlayEnabled, elementMuted: a.muted }); })()").then(JSON.parse);
+        await post('unmute');
+        await sleep(200);
+        const unmuted = await page.evaluate('window._AudioPlayEnabled');
+        return { messages: await page.evaluate('globalThis.__frameMsgs'), muted, unmuted };
+    })().catch((e) => ({ error: e.message }));
+    check('the injected frame scripts report in, and mute and unmute the page audio', !!frameCheck.messages && frameCheck.messages.includes('frame.loaded.unreadcount') && frameCheck.messages.includes('frame.loaded.audio')
+        && frameCheck.muted.enabled === false && frameCheck.muted.elementMuted === true && frameCheck.unmuted === true, JSON.stringify(frameCheck));
+    if (badgeMonitor) {
+        const signal = await waitFor(() => badgeMonitor.text().split(/^signal /m).some((block) => block.includes('"application://google-chat-electron.desktop"') && /"count"\s+variant\s+int64 7\b/.test(block)), 3000).catch(() => false);
         check('the dock badge signal names google-chat-electron.desktop', signal);
     }
 
@@ -214,22 +221,13 @@ const screenshot = async (page, name) => {
         const timer = setTimeout(() => resolve('still running'), 15000);
         second.on('exit', (code) => { clearTimeout(timer); resolve(code); });
     });
-    let restored = null;
-    try {
-        restored = await waitFor(async () => { const w = await chatWindow(); return w && w.visible ? w : null; }, 5000);
-    } catch (e) {
-        restored = await chatWindow();
-    }
+    const restored = await waitFor(visibleChatWindow, 5000).catch(() => chatWindow());
     check('a second launch exits and brings back the hidden chat window', secondExit === 0 && restored && restored.visible, `exit=${secondExit} ${JSON.stringify(restored)}`);
 
     await main.evaluate(`process.env.APP_MENU = 'settings', ${appModule('globalEvents')}.emit('window.init.etc'), true`);
     const etc = await devtools(cdpPort, (t) => t.type === 'page' && t.url.includes('/resources/etc/index.html'));
-    let ui = null;
-    try {
-        ui = JSON.parse(await waitFor(() => etc.evaluate("document.querySelector('[name=\"desktop.create_entry\"]') ? JSON.stringify({ jq: jQuery.fn.jquery, notify: typeof jQuery.notify, modal: typeof jQuery.fn.modal, templates: Object.keys(Handlebars.templates || {}).length, inputs: document.querySelectorAll('input,select').length, tokenField: (document.querySelector('[name=\"update.github_token\"]') || {}).type }) : ''"), 15000));
-    } catch (e) {
-        ui = { error: e.message };
-    }
+    const ui = await waitFor(() => etc.evaluate("document.querySelector('[name=\"desktop.create_entry\"]') ? JSON.stringify({ jq: jQuery.fn.jquery, notify: typeof jQuery.notify, modal: typeof jQuery.fn.modal, templates: Object.keys(Handlebars.templates || {}).length, inputs: document.querySelectorAll('input,select').length, tokenField: (document.querySelector('[name=\"update.github_token\"]') || {}).type }) : ''"), 15000)
+        .then(JSON.parse).catch((e) => ({ error: e.message }));
     check('the settings page renders with jQuery 3, bootstrap and the templates', ui && /^3\./.test(ui.jq) && ui.notify === 'function' && ui.modal === 'function' && ui.templates >= 3, JSON.stringify(ui));
     check('the update token is a password field', ui && ui.tokenField === 'password', ui ? String(ui.tokenField) : '');
     await etc.evaluate("jQuery.notify({ message: 'smoke' }, { type: 'success' }), true").catch(() => null);

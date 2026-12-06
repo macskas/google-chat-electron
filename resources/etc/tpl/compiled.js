@@ -1,5 +1,7 @@
 var Handlebars = require("handlebars/runtime");  var template = Handlebars.template, templates = Handlebars.templates = Handlebars.templates || {};
 templates["about.hbs"] = template({"0":function(container,depth0,helpers,partials,data) {
+    return "disabled=\"disabled\"";
+},"1":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -15,46 +17,42 @@ templates["about.hbs"] = template({"0":function(container,depth0,helpers,partial
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"releaseDate") : stack1), depth0))
     + "</td></tr>\n        <tr><th>release size</th><td>"
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"releaseSizeMB") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>download.state</th><td>"
-    + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"state") : stack1), depth0))
-    + "</td></tr>\n    </table>\n    <div class=\"row\">\n        <div class=\"col-sm-10\">\n            <div class=\"progress fade\" id=\"download-progress\">\n                <div class=\"progress-bar\" style=\"width: 0;\"></div>\n            </div>\n        </div>\n        <div class=\"col-sm-2\">\n            <div class=\"text-center text-muted small\" id=\"download-progress-text\"></div>\n        </div>\n    </div>\n";
-},"1":function(container,depth0,helpers,partials,data) {
-    return "    <span class=\"text-muted\">-</span>\n";
+    + "</td></tr>\n    </table>\n";
 },"2":function(container,depth0,helpers,partials,data) {
-    return "disabled=\"disabled\"";
+    return "    <span class=\"text-muted\">-</span>\n";
 },"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
-    var stack1, alias1=container.lambda, alias2=container.escapeExpression, alias3=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
+    var stack1, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.lambda, alias3=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
         }
         return undefined
     };
 
-  return "<div id=\"about-version-wrapper\" class=\"p-3\">\n    <p>Current version:</p>\n    <table class=\"table table-sm table-bordered table-hover table-condensed small\">\n        <tbody>\n        <tr><th>app.version</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"app_version") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>app.locale</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"app_locale") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>electron</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"electron") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>chrome</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"chrome") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>os.type</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_type") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>os.release</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_release") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>os.arch</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_arch") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>os.version</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_version") : stack1), depth0))
-    + "</td></tr>\n        <tr><th>update.source</th><td>"
-    + alias2(alias1(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"update_source") : stack1), depth0))
-    + "</td></tr>\n        </tbody>\n    </table>\n\n    <p>Available version:\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"lastChecked") : stack1),{"name":"if","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":18,"column":8},"end":{"line":38,"column":11}}})) != null ? stack1 : "")
-    + "    </p>\n    <div class=\"row\">\n        <div class=\"col-sm-1\"></div>\n        <button class=\"btn btn-primary btn-check-for-updates btn-sm col-sm-3 m-1\">Check for updates</button>\n        <button class=\"btn btn-success btn-download-update btn-sm col-sm-3 m-1\" "
-    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"update_available") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":43,"column":80},"end":{"line":43,"column":144}}})) != null ? stack1 : "")
+  return "<div id=\"about-version-wrapper\" class=\"p-3\">\n    <div class=\"row\">\n        <div class=\"col-sm-1\"></div>\n        <button class=\"btn btn-primary btn-check-for-updates btn-sm col-sm-3 m-1\">Check for updates</button>\n        <button class=\"btn btn-success btn-download-update btn-sm col-sm-3 m-1\" "
+    + ((stack1 = lookupProperty(helpers,"unless").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"update_available") : stack1),{"name":"unless","hash":{},"fn":container.program(0, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":5,"column":80},"end":{"line":5,"column":144}}})) != null ? stack1 : "")
     + ">Download update</button>\n        <button class=\"btn btn-danger btn-upgrade btn-sm col-sm-3 m-1\" "
-    + ((stack1 = lookupProperty(helpers,"unless").call(alias3,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"downloaded") : stack1),{"name":"unless","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":44,"column":71},"end":{"line":44,"column":129}}})) != null ? stack1 : "")
-    + ">Upgrade</button>\n        <div class=\"col-sm-1\"></div>\n    </div>\n    <div id=\"update-feedback\"></div>\n</div>\n";
+    + ((stack1 = lookupProperty(helpers,"unless").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"downloaded") : stack1),{"name":"unless","hash":{},"fn":container.program(0, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":6,"column":71},"end":{"line":6,"column":129}}})) != null ? stack1 : "")
+    + ">Upgrade</button>\n        <div class=\"col-sm-1\"></div>\n    </div>\n    <div id=\"update-status\" class=\"update-status d-none mb-3\">\n        <div class=\"small update-status-message\"></div>\n        <div class=\"row align-items-center\">\n            <div class=\"col-sm-9\">\n                <div class=\"progress\" id=\"download-progress\">\n                    <div class=\"progress-bar\" role=\"progressbar\" style=\"width: 0;\"></div>\n                </div>\n            </div>\n            <div class=\"col-sm-3\">\n                <div class=\"text-muted small text-nowrap\" id=\"download-progress-text\"></div>\n            </div>\n        </div>\n    </div>\n    <p>Current version:</p>\n    <table class=\"table table-sm table-bordered table-hover table-condensed small\">\n        <tbody>\n        <tr><th>app.version</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"app_version") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>app.locale</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"app_locale") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>electron</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"electron") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>chrome</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"chrome") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>os.type</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_type") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>os.release</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_release") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>os.arch</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_arch") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>os.version</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"os_version") : stack1), depth0))
+    + "</td></tr>\n        <tr><th>update.source</th><td>"
+    + alias3(alias2(((stack1 = ((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"extra") : stack1)) != null ? lookupProperty(stack1,"update_source") : stack1), depth0))
+    + "</td></tr>\n        </tbody>\n    </table>\n\n    <p>Available version:\n"
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"about") : depth0)) != null ? lookupProperty(stack1,"lastChecked") : stack1),{"name":"if","hash":{},"fn":container.program(1, data, 0),"inverse":container.program(2, data, 0),"data":data,"loc":{"start":{"line":38,"column":8},"end":{"line":47,"column":11}}})) != null ? stack1 : "")
+    + "    </p>\n</div>\n";
 },"useData":true});
 templates["settings.hbs"] = template({"0":function(container,depth0,helpers,partials,data,blockParams,depths) {
     var stack1, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {

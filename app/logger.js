@@ -1,10 +1,11 @@
 'use strict';
 
-const Denque = require('denque');
-const strftime = require('strftime');
+const pad = (n) => String(n).padStart(2, '0');
+
+const formatTime = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 
 const myLogger = new (function () {
-    const fifo = new Denque();
+    let entries = [];
     let maxLength = 1000;
 
     this.setMaxLength = function (mlen) {
@@ -16,7 +17,7 @@ const myLogger = new (function () {
             return false;
         if (maxLength !== mlen) {
             maxLength = mlen;
-            if (fifo.length >= maxLength) {
+            if (entries.length >= maxLength) {
                 this.reset();
             }
             return true;
@@ -25,17 +26,16 @@ const myLogger = new (function () {
     }
 
     this.reset = function () {
-        fifo.clear();
+        entries = [];
         return true;
     }
 
     this.add = function (level, message) {
-        const now_string = strftime('%Y-%m-%d %H:%M:%S');
         const now = new Date();
 
-        fifo.push({ level: level, message: message, created_at: now_string, created_at_date: now });
-        if (fifo.length > maxLength) {
-            fifo.shift();
+        entries.push({ level: level, message: message, created_at: formatTime(now), created_at_date: now });
+        if (entries.length > maxLength) {
+            entries.shift();
         }
         if (console.hasOwnProperty(level)) {
             console[level](message);
@@ -45,7 +45,7 @@ const myLogger = new (function () {
     }
 
     this.getAll = function () {
-        return fifo.toArray();
+        return entries.slice();
     }
 })();
 

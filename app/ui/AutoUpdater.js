@@ -1,7 +1,8 @@
 const { autoUpdater } = require('electron-updater');
 const globalEvents = require('../globalEvents');
-const path = require('path');
 const UserSettings = require('../settings/usersettings');
+const myLogger = require('../logger');
+const { nextStatus } = require('../lib/updateStatus');
 const appPackage = require('../../package.json');
 
 autoUpdater.autoDownload = false;
@@ -10,6 +11,20 @@ const myUpdater = new (function () {
     const self = this;
 
     let configuredKey = null;
+    let status = nextStatus(null, { type: "init" });
+
+    const report = function (event) {
+        const previous = status;
+        status = nextStatus(status, event);
+        if (status.log && status !== previous) {
+            myLogger.add(status.phase === "error" ? "warn" : "info", status.log);
+        }
+        globalEvents.emit("autoupdater.status", status);
+    }
+
+    this.getStatus = function () {
+        return status;
+    }
 
     if (process.env.APP_ENV === "dev") {
         autoUpdater.forceDevUpdateConfig = true;
@@ -100,24 +115,34 @@ const myUpdater = new (function () {
     }
 
     this.downloadUpdate = function (cancellationToken) {
+        if (status.phase === "downloading") {
+            return;
+        }
         const problem = configureFeed();
         if (problem) {
+            report({ type: "error", message: problem });
             globalEvents.emit("autoupdater.error", problem);
             return;
         }
+        report({ type: "download-start" });
         autoUpdater.downloadUpdate(cancellationToken).catch((err) => {
-            console.warn('AutoUpdater::downloadUpdate error:', describeError(err));
+            report({ type: "error", message: describeError(err) });
         });
     }
 
     this.checkForUpdates = function () {
+        if (status.phase === "checking" || status.phase === "downloading") {
+            return;
+        }
         const problem = configureFeed();
         if (problem) {
+            report({ type: "error", message: problem });
             globalEvents.emit("autoupdater.error", problem);
             return;
         }
+        report({ type: "check-start" });
         autoUpdater.checkForUpdates().catch((err) => {
-            console.warn('AutoUpdater::checkForUpdates error:', describeError(err));
+            report({ type: "error", message: describeError(err) });
         });
     }
 
@@ -133,7 +158,9 @@ const myUpdater = new (function () {
         }
 
         autoUpdater.on('error', (error) => {
-            globalEvents.emit("autoupdater.error", describeError(error));
+            const message = describeError(error);
+            report({ type: "error", message: message });
+            globalEvents.emit("autoupdater.error", message);
         });
 
         autoUpdater.on('checking-for-update', () => {
@@ -142,30 +169,34 @@ const myUpdater = new (function () {
 
         // updateInfo
         autoUpdater.on('update-available', (availableVersion) => {
+            report({ type: "available", version: availableVersion && availableVersion.version });
             globalEvents.emit("autoupdater.update-available", availableVersion);
         });
 
         autoUpdater.on('update-cancelled', () => {
-            globalEvents.emit("autoupdater.update-cancelled");
+            report({ type: "cancelled" });
         });
 
         // updateInfo
 
         autoUpdater.on('update-not-available', (availableVersion) => {
+            report({ type: "not-available" });
             globalEvents.emit("autoupdater.update-not-available", availableVersion);
         });
 
         // updateInfo
         autoUpdater.on('update-downloaded', (availableVersion) => {
+            report({ type: "downloaded", version: availableVersion && availableVersion.version });
             globalEvents.emit("autoupdater.update-downloaded", availableVersion);
         });
 
         autoUpdater.on('download-progress', (info) => {
+            report({ type: "progress", info: info });
             globalEvents.emit('autoupdater.download-progress', info);
         });
     }
 
     _init();
-});
+})();
 
 module.exports = myUpdater;

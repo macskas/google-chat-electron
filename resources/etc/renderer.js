@@ -2,13 +2,12 @@
 
 window.$ = window.jQuery = require('jquery');
 window.Bootstrap = require('bootstrap')
-window.Tether = require('tether')
 require('bootstrap4-notify');
 window.Handlebars = require('handlebars/runtime');
 require('./tpl/compiled.js');
 
 const { ipcRenderer } = require('electron');
-const { formatLogMessage } = require('../../app/ui/logFormat.js');
+const { formatLogMessage } = require('../../app/lib/logFormat.js');
 
 const myView = new (function () {
     const self = this;
@@ -28,7 +27,7 @@ const myView = new (function () {
         releaseDate: "",
         releaseSize: 0,
         releaseSizeMB: "0 MB",
-        state: "-"
+        status: null
     };
     let disabled_categories = {};
     let renderTimer = null;
@@ -106,6 +105,47 @@ const myView = new (function () {
         });
     }
 
+    const formatMB = (bytes) => (bytes / 1024 / 1024).toFixed(1) + " MB";
+
+    const renderUpdateStatus = function () {
+        const box = $("#update-status");
+        if (!box.length) {
+            return;
+        }
+        const st = about.status || { phase: "idle" };
+        const busy = st.phase === "checking" || st.phase === "downloading";
+        $(".btn-check-for-updates").prop("disabled", busy);
+        $(".btn-download-update").prop("disabled", busy || st.phase === "downloaded" || !about.update_available);
+        $(".btn-upgrade").prop("disabled", !(st.phase === "downloaded" || about.downloaded));
+
+        box.toggleClass("d-none", st.phase === "idle");
+        const tone = { error: "text-danger", downloaded: "text-success", "up-to-date": "text-success" }[st.phase] || "text-muted";
+        box.find(".update-status-message").removeClass("text-danger text-success text-muted").addClass(tone).text(st.message || "");
+
+        const bar = box.find(".progress-bar");
+        const showBar = busy || st.phase === "downloaded";
+        $("#download-progress").toggleClass("d-none", !showBar);
+        const indeterminate = busy && (st.percent === null || st.percent === undefined);
+        const percent = st.phase === "downloaded" ? 100 : (st.percent || 0);
+        bar.toggleClass("progress-bar-striped progress-bar-animated", indeterminate)
+            .toggleClass("bg-success", st.phase === "downloaded")
+            .css({ width: (indeterminate ? 100 : percent) + "%" });
+
+        let detail = "";
+        if (st.phase === "downloading" && !indeterminate) {
+            detail = `${percent.toFixed(0)}%`;
+            if (st.total) {
+                detail += ` \u00b7 ${formatMB(st.transferred)} / ${formatMB(st.total)}`;
+            }
+            if (st.bytesPerSecond) {
+                detail += ` \u00b7 ${st.bytesPerSecond >= 1024 * 1024 ? (st.bytesPerSecond / 1024 / 1024).toFixed(1) + " MB/s" : (st.bytesPerSecond / 1024).toFixed(0) + " kB/s"}`;
+            }
+        } else if (st.phase === "downloaded") {
+            detail = "100%";
+        }
+        $("#download-progress-text").text(detail);
+    };
+
     this.renderModels = {
         about: function () {
             const myTemplate = Handlebars.templates["about.hbs"];
@@ -122,6 +162,7 @@ const myView = new (function () {
             $(".btn-upgrade").click(function (e) {
                 self.uiEvents.upgradeClicked(e);
             });
+            renderUpdateStatus();
             render_is_running = false;
         },
         logs: function (input_logs) {
@@ -270,12 +311,12 @@ const myView = new (function () {
             for (let i=0; i<rlist.length; i++) {
                 let curdata = rlist[i];
                 let form_input = $('[name="' + curdata.key + '"]');
-                if (!form_input)
+                if (!form_input.length)
                     continue;
 
                 const jfeedback = form_input.next();
                 jfeedback.removeClass("valid-feedback").removeClass("invalid-feedback");
-                form_input.remove("is-valid").remove("is-invalid");
+                form_input.removeClass("is-valid is-invalid");
 
                 if (!isFocused) {
                     isFocused = true;
@@ -285,10 +326,10 @@ const myView = new (function () {
                     form_input.addClass("is-valid");
                 } else if (curdata.ret[0] === 0) {
                     form_input.addClass("is-invalid");
-                    jfeedback.addClass("invalid-feedback").html(curdata.ret[1]);
+                    jfeedback.addClass("invalid-feedback").text(curdata.ret[1]);
                 } else if (curdata.ret[0] === 2) {
                     form_input.addClass("is-valid");
-                    jfeedback.addClass("valid-feedback").html(curdata.ret[1]);
+                    jfeedback.addClass("valid-feedback").text(curdata.ret[1]);
                 }
             }
         });
@@ -304,28 +345,17 @@ const myView = new (function () {
             }
         });
 
+        ipcRenderer.on("about.status", function (event, status) {
+            about.status = status;
+            if (status && status.phase === "downloaded") {
+                about.downloaded = true;
+            }
+            renderUpdateStatus();
+        });
+
         ipcRenderer.on("about.update", function (event, subEventName, arg1) {
             switch (subEventName) {
-                case 'error':
-                    const jfeedback = $("#update-feedback");
-                    jfeedback.html("Error: " + Handlebars.escapeExpression(arg1));
-                    jfeedback.addClass("text-danger");
-                    if (about.update_available === false) {
-                        $(".btn-check-for-updates").removeAttr("disabled");
-                    }
-                    break;
-                case 'download-progress':
-                    const downloadInfo = arg1;
-                    about.state = "downloading";
-                    const str_pcnt = downloadInfo.percent.toFixed(0).toString();
-                    $("#download-progress").removeClass("fade");
-                    $(".progress-bar").css({ width: str_pcnt + "%" });
-                    const kbPSString = (downloadInfo.bytesPerSecond / 1024).toFixed(0).toString() + " kB/s";
-                    $("#download-progress-text").html(`${str_pcnt}% (${kbPSString})`);
-                    break;
                 case 'update-downloaded':
-                    //+.downloadedFile
-                    about.state = "downloaded, upgrade ready.";
                     about.downloaded = true;
                     self.renderModels.about();
                     break;
@@ -335,9 +365,6 @@ const myView = new (function () {
                     about.lastChecked = new Date();
                     if (subEventName === "update-not-available") {
                         about.update_available = false;
-                        about.state = "Update not available. You are probably up2date";
-                    } else {
-                        about.state = "update available";
                     }
                     if (versionAvailable) {
                         let filesMap = {};
@@ -369,9 +396,8 @@ const myView = new (function () {
                     self.renderModels.about();
                     break;
                 case 'checking-for-update':
-                    about.state = "checking for update";
                     about.update_available = false;
-                    $(".btn-check-for-updates").attr("disabled", "disabled");
+                    renderUpdateStatus();
                     break;
             }
         });

@@ -1,7 +1,7 @@
 {
   "name": "google-chat-electron",
-  "version": "1.1.4",
-  "description": "Google Chat electron",
+  "version": "1.1.5",
+  "description": "Unofficial Google Chat desktop client",
   "private": true,
   "main": "./app/index.js",
   "scripts": {
@@ -38,7 +38,8 @@
       "!test{,/**/*}",
       "!tools{,/**/*}",
       "!smoke-out{,/**/*}",
-      "!*.tgz"
+      "!*.tgz",
+      "!app/update-fileserver.js"
     ],
     "linux": {
       "icon": "resources/icons/normal",
@@ -75,14 +76,9 @@
     "bootstrap": "^4.6.2",
     "bootstrap4-notify": "^4.0.3",
     "console-stamp": "^3.1.2",
-    "denque": "^2.1.0",
     "electron-updater": "^6.8.11",
-    "fs": "0.0.1-security",
-    "fs-extra": "^11.4.1",
     "handlebars": "^4.7.10",
     "jquery": "^3.8.0",
-    "popper.js": "^1.16.1",
-    "strftime": "^0.10.3",
-    "tether": "^3.0.2"
+    "popper.js": "^1.16.1"
   }
 }
