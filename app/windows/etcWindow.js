@@ -109,7 +109,7 @@ const _myWindow = new (function() {
         myWindow.once('ready-to-show', function () {
             myWindow.setMenu(null);
             myWindow.show();
-            self.remote_send("about.version", UserSettings.get("app.version"));
+            self.remote_send("about.version", app.getVersion());
             self.remote_send("about.extra", getDetailsAssoc());
             if (process.env.APP_ECMD !== "1") {
                 self.remote_send("category.disable", "event", "");

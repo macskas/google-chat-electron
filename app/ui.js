@@ -50,7 +50,6 @@ const destroyWindows = function () {
 
 app.setName(appTitle);
 app.disableHardwareAcceleration();
-UserSettings.set("app.version", app.getVersion());
 
 
 app.whenReady().then(() => {
@@ -61,6 +60,7 @@ app.whenReady().then(() => {
     }
     let first_run = UserSettings.get("app.first_run", 0);
     UserSettings.setUserDataPath("default", app.getPath("userData"));
+    UserSettings.set("app.version", app.getVersion());
     nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));
     globalEvents.on('usersettings.modified.ui.theme', function () {
         nativeTheme.themeSource = themeSource(UserSettings.get("ui.theme", "system"));

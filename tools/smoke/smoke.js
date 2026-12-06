@@ -102,7 +102,7 @@ const screenshot = async (page, name) => {
         note('no FUSE: the AppImage runs extracted, with APPIMAGE set by the test');
     }
     fs.mkdirSync(userData, { recursive: true });
-    fs.writeFileSync(path.join(userData, 'default.json'), JSON.stringify({ 'app.first_run': 0 }));
+    fs.writeFileSync(path.join(userData, 'default.json'), JSON.stringify({ 'app.first_run': 0, 'app.version': '0.0.1' }));
 
     const notifyMonitor = busAvailable ? dbusMonitor("interface='org.freedesktop.Notifications',member='Notify'") : null;
     const badgeMonitor = busAvailable ? dbusMonitor("interface='com.canonical.Unity.LauncherEntry'") : null;
@@ -131,6 +131,8 @@ const screenshot = async (page, name) => {
         app.on('web-contents-created', (e, wc) => watch(wc));
         return true;
     })()`);
+    const versions = JSON.parse(await main.evaluate(`JSON.stringify({ app: require('electron').app.getVersion(), stored: ${appModule('settings/usersettings')}.get('app.version') })`));
+    check('the stored app.version is the running version, not the one left in default.json', versions.stored === versions.app, JSON.stringify(versions));
     note(`electron ${await main.evaluate('process.versions.electron')}, app ${await main.evaluate("require('electron').app.getVersion()")}`);
 
     let chat = null;
