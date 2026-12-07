@@ -7,9 +7,9 @@ An **unofficial** desktop client for Google Chat, built with Electron.
 > This project is not affiliated with, endorsed by, or sponsored by Google.
 > Google Chat and Google Meet are trademarks of Google LLC.
 
-It runs Google Chat in its own window and adds what a browser tab does not
-give you: desktop notifications, an unread badge on the tray icon and the
-dock, a loader page that retries while you are offline, and auto-update.
+It runs Google Chat in its own window, apart from your browser, with a tray
+icon that shows the unread count, notifications that can be rate limited and
+muted, a loader page that retries while you are offline, and auto-update.
 
 ## Why
 
