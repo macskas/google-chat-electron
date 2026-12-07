@@ -137,4 +137,4 @@ file server that serves `dist/`, so a local build can be used to test updates.
 
 ## License
 
-[ISC](LICENSE)
+[MIT](LICENSE)
