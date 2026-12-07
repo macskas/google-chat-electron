@@ -27,6 +27,16 @@ but it is tied to Chrome and cannot be adjusted:
 - the chat window, its proxy and its theme cannot be configured apart from
   the browser; here they are settings of the app
 
+## Status
+
+This is a personal project with no warranty of any kind (see the
+[license](LICENSE)). I have used it every day since 2023, so when something
+breaks, I notice and fix it; issues are welcome.
+
+I develop and test it on a Linux desktop. The macOS build is only checked by
+the smoke test in GitHub Actions, the Windows build is only built there; I try
+the Windows build now and then.
+
 ## Features
 
 - Google Chat in its own window, on `mail.google.com/chat` or `chat.google.com`
