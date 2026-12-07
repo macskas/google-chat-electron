@@ -141,7 +141,11 @@ const myUpdater = new (function () {
             return;
         }
         report({ type: "check-start" });
-        autoUpdater.checkForUpdates().catch((err) => {
+        autoUpdater.checkForUpdates().then((result) => {
+            if (result === null) {
+                report({ type: "error", message: "Updates are off when running from source; start with APP_ENV=dev to test them." });
+            }
+        }).catch((err) => {
             report({ type: "error", message: describeError(err) });
         });
     }
